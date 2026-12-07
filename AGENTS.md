@@ -34,3 +34,10 @@ Reglas para agentes e IA sobre este proyecto.
 
 - /spec Usaremos esta habilidad para crear las especificaciones.
 - /spec-impl  Usaremos esta skill para realizar las implementaciones.
+
+## reglas de codigo
+- usuaras siempre el español para nombre variables etc, y usa codigo limpio.
+
+## respuestas
+- dame las respuestas , resultados etc. ya sea opencode o archivos que se crean en español.
+
