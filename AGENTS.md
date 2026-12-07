@@ -4,22 +4,28 @@ Reglas para agentes e IA sobre este proyecto.
 
 ## Stack y estructura
 
-- Svelte 5 (runas, p. ej. `$state`) + Vite 8 + TypeScript. **No es SvelteKit**: no hay router ni SSR, es una sola página. Entrada: `index.html` → `src/main.ts` → `src/App.svelte`.
+- SvelteKit integrado (Svelte 5 con runas) + Vite 8 + TypeScript, con `@sveltejs/adapter-node`; todo corre en localhost.
+- Configuración en `vite.config.ts` vía `sveltekit({ adapter })`. SvelteKit 3 **ya no usa** `svelte.config.js`.
+- Rutas: `src/routes/+layout.svelte` (importa `src/app.css`) y `src/routes/+page.svelte`. Plantilla en `src/app.html`. Estáticos en `static/` (se sirven desde `/`).
+- Alias `#lib` → `src/lib`, declarado en `package.json` (`imports`); usar `#lib/...` con extensión (p. ej. `#lib/Counter.svelte`), **no** `$lib`.
 - Componentes reutilizables en `src/lib/`.
-- Dominio en español. `src/schema.ts` es la fuente de verdad de las tablas (IDs `text`, columnas camelCase, enums de PostgreSQL).
+- Dominio en español.
+- La lógica de negocio (ventas, descuentos de inventario, búsquedas) va en rutas de servidor (`+server.ts` / `+page.server.ts`), **no** en el navegador.
+- SvelteKit 3 exige Node >= 22.17; el entorno actual tiene 22.12 (emite warning de engine, pero dev/build funcionan).
 
 ## Comandos
 
 - `npm run dev` / `npm run build` / `npm run preview`.
-- Verificación: `npm run check` (svelte-check + `tsc -p tsconfig.node.json`). No hay tests, lint ni formatter configurados.
+- Verificación: `npm run check` (`svelte-kit sync` + svelte-check). No hay tests, lint ni formatter configurados.
+- `npm run prepare` ejecuta `svelte-kit sync` y genera tipos en `.svelte-kit/` (ignorado por git).
 
 ## Drizzle / base de datos (gotchas)
 
+- `src/schema.ts` es la fuente de verdad del dominio (IDs `text`, columnas camelCase, enums de PostgreSQL) y lo usará el backend; nunca importarlo desde componentes cliente.
 - `drizzle.config.ts`: PostgreSQL, schema `./src/schema.ts`, salida `./drizzle/` (aún sin generar).
 - `drizzle-kit` y el driver `pg` **no están instalados**: los comandos de drizzle-kit y `src/db.ts` fallan hasta instalarlos. No hay scripts de migración en `package.json`.
-- `src/db.ts` usa `process.env.DATABASE_URL` y `node-postgres` (solo Node). No importarlo desde componentes Svelte: en el navegador `process` no existe y este front no tiene backend/servidor.
+- `src/db.ts` usa `process.env.DATABASE_URL` y `node-postgres` (solo Node). Usarlo solo en rutas de servidor: en el navegador `process` no existe. Ojo: SvelteKit lee `.env` con `$env/dynamic/private`; `process.env` no se rellena solo desde `.env`.
 - `.env` está versionado (no ignorado) y contiene `DATABASE_URL`; no agregar más secretos ahí.
-
 ## Specs
 
 - Skills `spec` y `spec-impl` en `.agents/skills/`. `specs/` aún no existe; `/spec` crea `specs/NN-slug.md` en estado `Draft`.

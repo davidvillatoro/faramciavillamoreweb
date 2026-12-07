@@ -1,8 +1,8 @@
-<script>
-  import svelteLogo from './assets/svelte.svg'
-  import viteLogo from './assets/vite.svg'
-  import heroImg from './assets/hero.png'
-  import Counter from './lib/Counter.svelte'
+<script lang="ts">
+  import svelteLogo from '#lib/assets/svelte.svg'
+  import viteLogo from '#lib/assets/vite.svg'
+  import heroImg from '#lib/assets/hero.png'
+  import Counter from '#lib/Counter.svelte'
 </script>
 
 <section id="center">
@@ -13,7 +13,7 @@
   </div>
   <div>
     <h1>Get started</h1>
-    <p>Edit <code>src/App.svelte</code> and save to test <code>HMR</code></p>
+    <p>Edit <code>src/routes/+page.svelte</code> and save to test <code>HMR</code></p>
   </div>
   <Counter />
 </section>
@@ -29,9 +29,9 @@
     <p>Your questions, answered</p>
     <ul>
       <li>
-        <a href="https://vite.dev/" target="_blank" rel="noreferrer">
-          <img class="logo" src={viteLogo} alt="" />
-          Explore Vite
+        <a href="https://svelte.dev/docs/kit" target="_blank" rel="noreferrer">
+          <img class="logo" src={svelteLogo} alt="" />
+          Explore SvelteKit
         </a>
       </li>
       <li>
@@ -47,10 +47,10 @@
       <use href="/icons.svg#social-icon"></use>
     </svg>
     <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
+    <p>Join the community</p>
     <ul>
       <li>
-        <a href="https://github.com/vitejs/vite" target="_blank" rel="noreferrer">
+        <a href="https://github.com/sveltejs/kit" target="_blank" rel="noreferrer">
           <svg class="button-icon" role="presentation" aria-hidden="true">
             <use href="/icons.svg#github-icon"></use>
           </svg>
@@ -58,27 +58,11 @@
         </a>
       </li>
       <li>
-        <a href="https://chat.vite.dev/" target="_blank" rel="noreferrer">
+        <a href="https://svelte.dev/chat" target="_blank" rel="noreferrer">
           <svg class="button-icon" role="presentation" aria-hidden="true">
             <use href="/icons.svg#discord-icon"></use>
           </svg>
           Discord
-        </a>
-      </li>
-      <li>
-        <a href="https://x.com/vite_js" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#x-icon"></use>
-          </svg>
-          X.com
-        </a>
-      </li>
-      <li>
-        <a href="https://bsky.app/profile/vite.dev" target="_blank" rel="noreferrer">
-          <svg class="button-icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#bluesky-icon"></use>
-          </svg>
-          Bluesky
         </a>
       </li>
     </ul>
