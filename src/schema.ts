@@ -153,6 +153,7 @@ export const productos = pgTable("productos", {
   codigo: text("codigo"),
   requiereReceta: boolean("requiereReceta").notNull().default(false),
   controlEspecial: boolean("controlEspecial").notNull().default(false),
+  esServicio: boolean("esServicio").notNull().default(false),
   activo: boolean("activo").notNull().default(true),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull(),
@@ -199,7 +200,7 @@ export const lotes = pgTable("lotes", {
   productoId: text("productoId")
     .notNull()
     .references(() => productos.id, { onUpdate: "cascade", onDelete: "restrict" }),
-  fechaRecepcion: timestamp("fechaRecepcion").notNull(),
+  fechaRecepcion: timestamp("fechaRecepcion").notNull().defaultNow(),
   fechaVencimiento: timestamp("fechaVencimiento").notNull(),
   cantidad: integer("cantidad").notNull().default(0),
   cantidadDisponible: integer("cantidadDisponible").notNull().default(0),
@@ -285,8 +286,6 @@ export const ventaItems = pgTable("venta_items", {
     onDelete: "set null",
   }),
   cantidadUnidades: integer("cantidadUnidades"),
-  createdAt: timestamp("createdAt").notNull().defaultNow(),
-  updatedAt: timestamp("updatedAt").notNull(),
 });
 
 export const productosComponentes = pgTable("productos_componentes", {
