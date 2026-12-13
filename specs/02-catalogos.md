@@ -1,13 +1,13 @@
 # SPEC 02 — Catálogos base
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-11
 > **Objetivo:** Gestionar los catálogos auxiliares de la farmacia (categorías, laboratorios, componentes, unidades, presentaciones y clientes) con una experiencia moderna y permisos por rol.
 
 ## Alcance
 
-**Incluye:**
+**Incluye:**  
 
 - CRUD completo de categorías.
 - CRUD completo de laboratorios.
