@@ -58,10 +58,10 @@ export const navegacion: SeccionNavegacion[] = [
   {
     id: 'catalogos',
     titulo: 'Catálogos',
-    href: '/catalogos',
+    href: '/catalogos/categorias',
     icono: FileText,
-    roles: ['ADMIN', 'FARMACEUTICO'],
-    proximamente: true,
+    roles: [...todosLosRoles],
+    proximamente: false,
   },
   {
     id: 'clientes',
@@ -69,7 +69,7 @@ export const navegacion: SeccionNavegacion[] = [
     href: '/clientes',
     icono: Users,
     roles: [...todosLosRoles],
-    proximamente: true,
+    proximamente: false,
   },
   {
     id: 'ventas',

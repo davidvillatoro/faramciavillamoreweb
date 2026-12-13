@@ -2,6 +2,7 @@
   import { page } from '$app/state'
   import AppSidebar from '#lib/components/AppSidebar.svelte'
   import AppTopbar from '#lib/components/AppTopbar.svelte'
+  import Toasts from '#lib/components/Toasts.svelte'
   import { navegacionPorRol } from '#lib/config/navegacion.js'
   import type { LayoutProps } from './$types'
 
@@ -27,4 +28,6 @@
       {@render children()}
     </main>
   </div>
+
+  <Toasts />
 </div>
