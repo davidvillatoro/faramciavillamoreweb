@@ -1,0 +1,114 @@
+import type { ComponentType } from 'svelte'
+import BarChart3 from 'lucide-svelte/icons/bar-chart-3'
+import Boxes from 'lucide-svelte/icons/boxes'
+import FileText from 'lucide-svelte/icons/file-text'
+import LayoutDashboard from 'lucide-svelte/icons/layout-dashboard'
+import Package from 'lucide-svelte/icons/package'
+import Receipt from 'lucide-svelte/icons/receipt'
+import Settings from 'lucide-svelte/icons/settings'
+import ShoppingCart from 'lucide-svelte/icons/shopping-cart'
+import Users from 'lucide-svelte/icons/users'
+
+export type RolUsuario = NonNullable<App.Locals['usuario']>['rol']
+
+export type SeccionNavegacion = {
+  id: string
+  titulo: string
+  href: string
+  icono: ComponentType
+  roles: RolUsuario[]
+  proximamente: boolean
+}
+
+const todosLosRoles: RolUsuario[] = ['ADMIN', 'CAJERO', 'FARMACEUTICO']
+
+export const navegacion: SeccionNavegacion[] = [
+  {
+    id: 'inicio',
+    titulo: 'Inicio',
+    href: '/',
+    icono: LayoutDashboard,
+    roles: [...todosLosRoles],
+    proximamente: false,
+  },
+  {
+    id: 'punto-venta',
+    titulo: 'Punto de venta',
+    href: '/punto-venta',
+    icono: ShoppingCart,
+    roles: ['ADMIN', 'CAJERO'],
+    proximamente: true,
+  },
+  {
+    id: 'productos',
+    titulo: 'Productos',
+    href: '/productos',
+    icono: Package,
+    roles: [...todosLosRoles],
+    proximamente: true,
+  },
+  {
+    id: 'inventario',
+    titulo: 'Inventario',
+    href: '/inventario',
+    icono: Boxes,
+    roles: ['ADMIN', 'FARMACEUTICO'],
+    proximamente: true,
+  },
+  {
+    id: 'catalogos',
+    titulo: 'Catálogos',
+    href: '/catalogos',
+    icono: FileText,
+    roles: ['ADMIN', 'FARMACEUTICO'],
+    proximamente: true,
+  },
+  {
+    id: 'clientes',
+    titulo: 'Clientes',
+    href: '/clientes',
+    icono: Users,
+    roles: [...todosLosRoles],
+    proximamente: true,
+  },
+  {
+    id: 'ventas',
+    titulo: 'Ventas',
+    href: '/ventas',
+    icono: Receipt,
+    roles: ['ADMIN', 'CAJERO'],
+    proximamente: true,
+  },
+  {
+    id: 'reportes',
+    titulo: 'Reportes',
+    href: '/reportes',
+    icono: BarChart3,
+    roles: ['ADMIN', 'FARMACEUTICO'],
+    proximamente: true,
+  },
+  {
+    id: 'usuarios',
+    titulo: 'Usuarios',
+    href: '/usuarios',
+    icono: Users,
+    roles: ['ADMIN'],
+    proximamente: true,
+  },
+  {
+    id: 'configuracion',
+    titulo: 'Configuración',
+    href: '/configuracion',
+    icono: Settings,
+    roles: ['ADMIN'],
+    proximamente: true,
+  },
+]
+
+export function navegacionPorRol(rol: RolUsuario): SeccionNavegacion[] {
+  return navegacion.filter((seccion) => seccion.roles.includes(rol))
+}
+
+export function rolTieneAcceso(rol: RolUsuario, idSeccion: string): boolean {
+  return navegacionPorRol(rol).some((seccion) => seccion.id === idSeccion)
+}

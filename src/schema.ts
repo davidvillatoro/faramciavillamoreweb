@@ -115,6 +115,16 @@ export const usuarios = pgTable("usuarios", {
   updatedAt: timestamp("updatedAt").notNull(),
 });
 
+export const sesiones = pgTable("sesiones", {
+  id: text("id").primaryKey(),
+  tokenHash: text("tokenHash").notNull(),
+  usuarioId: text("usuarioId")
+    .notNull()
+    .references(() => usuarios.id, { onUpdate: "cascade", onDelete: "cascade" }),
+  expiraEn: timestamp("expiraEn").notNull(),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+});
+
 export const configuraciones = pgTable("configuraciones", {
   id: text("id").primaryKey(),
   clave: text("clave").notNull(),
