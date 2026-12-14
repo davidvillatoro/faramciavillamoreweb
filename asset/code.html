@@ -1,0 +1,628 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VillaMore Farmacia — Catálogos base</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#001028',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F2544',
+        'light-on-primary-container': '#798DB1',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#006F66',
+        'light-tertiary': '#1C0C00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#3A1E00',
+        'light-on-tertiary-container': '#AF8359',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FBF9FC',
+        'light-on-background': '#1B1B1E',
+        'light-surface': '#FBF9FC',
+        'light-surface-dim': '#DBD9DC',
+        'light-surface-bright': '#FBF9FC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3F6',
+        'light-surface-container': '#EFEDF0',
+        'light-surface-container-high': '#E9E7EB',
+        'light-surface-container-highest': '#E3E2E5',
+        'light-on-surface': '#1B1B1E',
+        'light-surface-variant': '#E1E2EB',
+        'light-on-surface-variant': '#44474E',
+        'light-outline': '#74777E',
+        'light-outline-variant': '#C4C6CF',
+        'light-inverse-surface': '#303033',
+        'light-inverse-on-surface': '#F2F0F3',
+        'light-inverse-primary': '#B3C7EE',
+        'dark-primary': '#B3C7EE',
+        'dark-on-primary': '#1C3150',
+        'dark-primary-container': '#0F2544',
+        'dark-on-primary-container': '#798DB1',
+        'dark-secondary': '#6BD8CB',
+        'dark-on-secondary': '#003732',
+        'dark-secondary-container': '#29A195',
+        'dark-on-secondary-container': '#001D1A',
+        'dark-tertiary': '#EFBD8F',
+        'dark-on-tertiary': '#482907',
+        'dark-tertiary-container': '#3A1E00',
+        'dark-on-tertiary-container': '#AF8359',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121316',
+        'dark-on-background': '#E3E2E5',
+        'dark-surface': '#121316',
+        'dark-surface-dim': '#121316',
+        'dark-surface-bright': '#39393C',
+        'dark-surface-container-lowest': '#0D0E10',
+        'dark-surface-container-low': '#1B1B1E',
+        'dark-surface-container': '#1F1F22',
+        'dark-surface-container-high': '#292A2C',
+        'dark-surface-container-highest': '#343537',
+        'dark-on-surface': '#E3E2E5',
+        'dark-surface-variant': '#44474E',
+        'dark-on-surface-variant': '#C4C6CF',
+        'dark-outline': '#8E9098',
+        'dark-outline-variant': '#44474E',
+        'dark-inverse-surface': '#E3E2E5',
+        'dark-inverse-on-surface': '#303033',
+        'dark-inverse-primary': '#4B5F81',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Sidebar Navigation -->
+    <aside class="w-[260px] shrink-0 min-h-[1024px] bg-light-surface-container-low flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Brand Identity -->
+      <div class="h-16 px-gutter-lg flex items-center gap-3">
+        <div class="w-9 h-9 rounded bg-light-primary-container flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="4" width="4" height="16" rx="1.2" fill="#86F2E4"></rect>
+            <rect x="4" y="10" width="16" height="4" rx="1.2" fill="#FFFFFF"></rect>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface leading-tight">VillaMore</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-widest text-light-secondary">Farmacia</span>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav aria-label="Menú principal" class="flex-1 px-3 py-gutter-md flex flex-col gap-1">
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">grid_view</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">Inicio</span>
+        </a>
+
+        <a href="#" aria-disabled="true" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant/75 hover:bg-light-surface-container-low/60 transition-colors duration-state-change ease-state-change">
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">shopping_cart</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Punto de venta</span>
+          </span>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider">Pronto</span>
+          </span>
+        </a>
+
+        <a href="#" aria-disabled="true" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant/75 hover:bg-light-surface-container-low/60 transition-colors duration-state-change ease-state-change">
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Productos</span>
+          </span>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider">Pronto</span>
+          </span>
+        </a>
+
+        <a href="#" aria-disabled="true" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant/75 hover:bg-light-surface-container-low/60 transition-colors duration-state-change ease-state-change">
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">warehouse</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Inventario</span>
+          </span>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider">Pronto</span>
+          </span>
+        </a>
+
+        <a href="#" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-light-primary-container text-light-on-primary shadow-sm transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[19px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">description</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Catálogos</span>
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">group</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">Clientes</span>
+        </a>
+
+        <a href="#" aria-disabled="true" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant/75 hover:bg-light-surface-container-low/60 transition-colors duration-state-change ease-state-change">
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Ventas</span>
+          </span>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider">Pronto</span>
+          </span>
+        </a>
+
+        <a href="#" aria-disabled="true" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant/75 hover:bg-light-surface-container-low/60 transition-colors duration-state-change ease-state-change">
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Reportes</span>
+          </span>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider">Pronto</span>
+          </span>
+        </a>
+
+        <a href="#" aria-disabled="true" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant/75 hover:bg-light-surface-container-low/60 transition-colors duration-state-change ease-state-change">
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Usuarios</span>
+          </span>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider">Pronto</span>
+          </span>
+        </a>
+
+        <a href="#" aria-disabled="true" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant/75 hover:bg-light-surface-container-low/60 transition-colors duration-state-change ease-state-change">
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Configuración</span>
+          </span>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider">Pronto</span>
+          </span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Application Header -->
+      <header class="h-16 px-gutter-xl bg-light-surface flex items-center justify-between shrink-0">
+        <div class="flex flex-col">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-widest text-light-on-surface-variant">Villamore</span>
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Catálogos</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- COMPONENT: button-icon -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Cambiar tema" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+          </button>
+
+          <!-- COMPONENT: button-icon -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notificaciones" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+            <!-- COMPONENT: badge-dot -->
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Notificaciones sin leer" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-light-secondary ring-2 ring-light-surface-container-lowest"></span>
+          </button>
+
+          <!-- User Identity Chip -->
+          <div class="flex items-center gap-2.5 pl-2 pr-3 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant/60">
+            <div class="w-7 h-7 rounded-full bg-light-primary-container text-light-on-primary flex items-center justify-center">
+              <span data-design-text-token="label-md" class="font-label text-label-md">A</span>
+            </div>
+            <div class="flex flex-col leading-tight">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Administrador</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">Admin</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content Area -->
+      <main class="flex-1 p-gutter-xl max-w-[1280px] w-full mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Page Title Block -->
+        <section class="flex flex-col gap-1">
+          <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-widest text-light-secondary">Catálogos</span>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">
+            <span data-design-text-token="headline-lg">Catálogos base</span>
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            <span data-design-text-token="body-md">Administra las tablas auxiliares de la farmacia.</span>
+          </p>
+        </section>
+
+        <!-- Category Sub-Navigation Tabs -->
+        <!-- COMPONENT: tabs-horizontal -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+          <div role="tablist" aria-label="Catálogos base" class="inline-flex flex-wrap items-center gap-1 p-1 rounded-md bg-light-surface-container border border-light-outline-variant/60">
+            <button role="tab" id="tab-categorias" aria-selected="false" aria-controls="panel-presentacion" tabindex="-1" class="px-3.5 py-2 rounded-sm text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Categorías</span>
+            </button>
+            <button role="tab" id="tab-laboratorios" aria-selected="false" aria-controls="panel-presentacion" tabindex="-1" class="px-3.5 py-2 rounded-sm text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Laboratorios</span>
+            </button>
+            <button role="tab" id="tab-componentes" aria-selected="false" aria-controls="panel-presentacion" tabindex="-1" class="px-3.5 py-2 rounded-sm text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Componentes</span>
+            </button>
+            <button role="tab" id="tab-unidades" aria-selected="false" aria-controls="panel-presentacion" tabindex="-1" class="px-3.5 py-2 rounded-sm text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Unidades de medida</span>
+            </button>
+            <button role="tab" id="tab-presentacion" aria-selected="true" aria-controls="panel-presentacion" tabindex="0" class="px-3.5 py-2 rounded-sm bg-light-primary-container text-light-on-primary shadow-sm transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Tipos de presentación</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Tab Panel -->
+        <section role="tabpanel" id="panel-presentacion" aria-labelledby="tab-presentacion" tabindex="0" class="flex flex-col gap-gutter-md">
+          <!-- Section Header + Primary CTA -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-headline text-headline-md text-light-on-surface">
+                <span data-design-text-token="headline-md">Tipos de presentación</span>
+              </h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">
+                <span data-design-text-token="body-sm">Formatos de presentación de los productos (tableta, jarabe, ampolla...).</span>
+              </p>
+            </div>
+
+            <!-- COMPONENT: button-with-icon -->
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary-container text-light-on-primary hover:bg-light-primary shadow-sm transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Nuevo tipo</span>
+            </button>
+          </div>
+
+          <!-- Data Table Card -->
+          <!-- COMPONENT: table-interactive -->
+          <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-sm overflow-hidden">
+            <!-- Table Toolbar -->
+            <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant/60 flex flex-wrap items-center justify-between gap-gutter-md bg-light-surface-container-lowest">
+              <div class="flex items-center gap-2">
+                <span id="row-count" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">5 registros activos</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <!-- COMPONENT: searchbar-standard -->
+                <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="relative flex items-center w-80" onsubmit="return false;">
+                  <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+                  <input id="search-presentacion" type="search" aria-label="Buscar tipo de presentación" placeholder="Buscar tipo de presentación..." class="w-full pl-9 pr-3 py-2 rounded bg-light-surface-container-lowest text-body-sm font-body text-light-on-surface placeholder:text-light-on-surface-variant/70 border border-light-outline-variant focus:border-light-primary focus:ring-2 focus:ring-light-primary/15 focus:outline-none transition-colors duration-state-change ease-state-change">
+                </form>
+
+                <!-- Checkbox Filter -->
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded border border-light-outline-variant/80 bg-light-surface-container-lowest hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change ease-state-change">
+                  <input id="toggle-inactivos" type="checkbox" class="w-4 h-4 rounded-sm border-light-outline-variant text-light-primary-container focus:ring-light-primary">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Mostrar inactivos</span>
+                </label>
+
+                <!-- Sort Select -->
+                <select id="sort-select" aria-label="Ordenar registros" class="px-3 py-2 pr-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-body-sm font-body text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/15 focus:outline-none">
+                  <option value="asc">Nombre A–Z</option>
+                  <option value="desc">Nombre Z–A</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Table -->
+            <div class="w-full overflow-x-auto">
+              <table class="w-full border-collapse text-left">
+                <thead>
+                  <tr class="bg-light-surface-container-low border-b border-light-outline-variant/70">
+                    <th scope="col" aria-sort="ascending" class="px-gutter-lg py-3 text-light-on-surface-variant uppercase tracking-wider">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Tipo</span>
+                    </th>
+                    <th scope="col" class="px-gutter-md py-3 text-light-on-surface-variant uppercase tracking-wider">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Abreviatura</span>
+                    </th>
+                    <th scope="col" class="px-gutter-md py-3 text-light-on-surface-variant uppercase tracking-wider">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Descripción</span>
+                    </th>
+                    <th scope="col" class="px-gutter-md py-3 text-light-on-surface-variant uppercase tracking-wider">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Estado</span>
+                    </th>
+                    <th scope="col" class="px-gutter-md py-3 text-light-on-surface-variant uppercase tracking-wider">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Actualizada</span>
+                    </th>
+                    <th scope="col" class="px-gutter-lg py-3 text-light-on-surface-variant uppercase tracking-wider text-right">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Acciones</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="catalog-tbody" class="divide-y divide-light-outline-variant/50">
+                  <tr data-name="Ampolla" data-status="active" class="hover:bg-light-surface-container-low/70 transition-colors duration-state-change ease-state-change">
+                    <td class="px-gutter-lg py-3.5 text-light-on-surface">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg">Ampolla</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md px-2 py-0.5 rounded-sm bg-light-surface-container text-light-on-surface">AMP</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 text-light-on-surface-variant">
+                      <span data-design-text-token="body-md" class="font-body text-body-md">Ampolla inyectable</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <!-- COMPONENT: badge-success -->
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-secondary-container/45 text-light-on-secondary-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Activo</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 text-light-on-surface-variant">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">09 oct. 2026</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <div class="inline-flex items-center justify-end gap-2">
+                        <!-- COMPONENT: button-secondary -->
+                        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                          <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant" aria-hidden="true">edit</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Editar</span>
+                        </button>
+                        <!-- COMPONENT: button-destructive -->
+                        <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-error border border-light-error-container hover:bg-light-error-container hover:text-light-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error">
+                          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">power_settings_new</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Desactivar</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <tr data-name="Blíster" data-status="active" class="hover:bg-light-surface-container-low/70 transition-colors duration-state-change ease-state-change">
+                    <td class="px-gutter-lg py-3.5 text-light-on-surface">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg">Blíster</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md px-2 py-0.5 rounded-sm bg-light-surface-container text-light-on-surface">BLI</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 text-light-on-surface-variant">
+                      <span data-design-text-token="body-md" class="font-body text-body-md">Blíster individual</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-secondary-container/45 text-light-on-secondary-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Activo</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 text-light-on-surface-variant">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">09 oct. 2026</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <div class="inline-flex items-center justify-end gap-2">
+                        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                          <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant" aria-hidden="true">edit</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Editar</span>
+                        </button>
+                        <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-error border border-light-error-container hover:bg-light-error-container hover:text-light-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error">
+                          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">power_settings_new</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Desactivar</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <tr data-name="Caja" data-status="active" class="hover:bg-light-surface-container-low/70 transition-colors duration-state-change ease-state-change">
+                    <td class="px-gutter-lg py-3.5 text-light-on-surface">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg">Caja</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md px-2 py-0.5 rounded-sm bg-light-surface-container text-light-on-surface">CJ</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 text-light-on-surface-variant">
+                      <span data-design-text-token="body-md" class="font-body text-body-md">Caja con múltiples unidades</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-secondary-container/45 text-light-on-secondary-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Activo</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 text-light-on-surface-variant">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">09 oct. 2026</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <div class="inline-flex items-center justify-end gap-2">
+                        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                          <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant" aria-hidden="true">edit</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Editar</span>
+                        </button>
+                        <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-error border border-light-error-container hover:bg-light-error-container hover:text-light-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error">
+                          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">power_settings_new</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Desactivar</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <tr data-name="Caja ab28d4f6-4f51-4e18-bf44-130b72433449" data-status="active" class="hover:bg-light-surface-container-low/70 transition-colors duration-state-change ease-state-change">
+                    <td class="px-gutter-lg py-3.5 text-light-on-surface">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg">Caja ab28d4f6-4f51-4e18-bf44-130b72433449</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md px-2 py-0.5 rounded-sm bg-light-surface-container text-light-on-surface">Caja</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 text-light-on-surface-variant">
+                      <span data-design-text-token="body-md" class="font-body text-body-md">—</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-secondary-container/45 text-light-on-secondary-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Activo</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 text-light-on-surface-variant">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">07 dic. 2026</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <div class="inline-flex items-center justify-end gap-2">
+                        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                          <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant" aria-hidden="true">edit</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Editar</span>
+                        </button>
+                        <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-error border border-light-error-container hover:bg-light-error-container hover:text-light-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error">
+                          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">power_settings_new</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Desactivar</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <tr data-name="Frasco" data-status="active" class="bg-light-secondary-container/20 hover:bg-light-secondary-container/30 transition-colors duration-state-change ease-state-change">
+                    <td class="px-gutter-lg py-3.5 text-light-on-surface">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg">Frasco</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span data-design-text-token="mono-md" class="font-mono text-mono-md px-2 py-0.5 rounded-sm bg-light-surface-container text-light-on-surface">FRA</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 text-light-on-surface-variant">
+                      <span data-design-text-token="body-md" class="font-body text-body-md">Frasco líquido</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-secondary-container/45 text-light-on-secondary-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Activo</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 text-light-on-surface-variant">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">09 oct. 2026</span>
+                    </td>
+                    <td class="px-gutter-lg py-3.5 text-right">
+                      <div class="inline-flex items-center justify-end gap-2">
+                        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                          <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant" aria-hidden="true">edit</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Editar</span>
+                        </button>
+                        <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-error border border-light-error-container hover:bg-light-error-container hover:text-light-on-error-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error">
+                          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">power_settings_new</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Desactivar</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const searchInput = document.getElementById('search-presentacion');
+      const sortSelect = document.getElementById('sort-select');
+      const tbody = document.getElementById('catalog-tbody');
+      const rowCount = document.getElementById('row-count');
+      if (!searchInput || !sortSelect || !tbody) return;
+
+      function updateTable() {
+        const query = searchInput.value.trim().toLowerCase();
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        const dir = sortSelect.value;
+
+        rows.sort((a, b) => {
+          const nameA = (a.getAttribute('data-name') || '').toLowerCase();
+          const nameB = (b.getAttribute('data-name') || '').toLowerCase();
+          return dir === 'asc' ? nameA.localeCompare(nameB, 'es') : nameB.localeCompare(nameA, 'es');
+        });
+
+        let visible = 0;
+        rows.forEach((row) => {
+          const text = row.textContent.toLowerCase();
+          const match = !query || text.includes(query);
+          row.hidden = !match;
+          if (match) visible += 1;
+          tbody.appendChild(row);
+        });
+
+        if (rowCount) {
+          rowCount.textContent = visible === 1 ? '1 registro activo' : `${visible} registros activos`;
+        }
+      }
+
+      searchInput.addEventListener('input', updateTable);
+      sortSelect.addEventListener('change', updateTable);
+    })();
+  </script>
+
+
+</body></html>

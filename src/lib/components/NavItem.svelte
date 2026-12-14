@@ -23,7 +23,7 @@
   <a
     href={seccion.href}
     class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition {activo
-      ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+      ? 'bg-primary text-primary-foreground'
       : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'}"
     aria-current={activo ? 'page' : undefined}
   >

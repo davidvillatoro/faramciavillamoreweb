@@ -164,10 +164,11 @@
       enlacePagina={enlacePagina}
     >
       {#snippet barra()}
-        <div class="w-full sm:w-64">
+        <span class="whitespace-nowrap text-sm text-muted-foreground">{data.total} registros activos</span>
+        <div class="w-full sm:w-80">
           <Buscador
             bind:valor={terminoBusqueda}
-            placeholder="Buscar tipo de presentación…"
+            placeholder="Buscar tipo de presentación..."
           />
         </div>
         <label class="flex items-center gap-2 text-sm text-muted-foreground">

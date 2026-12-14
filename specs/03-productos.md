@@ -1,6 +1,6 @@
 # SPEC 03 — Productos y presentaciones
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 02
 > **Fecha:** 2026-12-11
 > **Objetivo:** Gestionar productos, sus presentaciones comerciales y su composición por componentes, con búsqueda y control por rol.

@@ -24,12 +24,14 @@
 
       <button
         type="button"
-        disabled
-        class="hidden rounded-lg border p-2.5 text-muted-foreground disabled:cursor-not-allowed disabled:opacity-55 sm:inline-flex"
-        title="Próximamente"
+        class="relative inline-flex items-center justify-center rounded-lg border p-2.5 text-muted-foreground transition hover:bg-accent hover:text-accent-foreground"
         aria-label="Notificaciones"
       >
         <Bell size={18} strokeWidth={1.8} />
+        <span
+          class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-villamore-turquesa ring-2 ring-background"
+          aria-hidden="true"
+        ></span>
       </button>
 
       <div class="flex items-center gap-3 rounded-xl border bg-card px-2 py-1.5 text-card-foreground">
@@ -38,7 +40,7 @@
         </span>
         <span class="hidden min-w-0 pr-2 sm:block">
           <span class="block max-w-32 truncate text-sm font-semibold">{usuario.nombre}</span>
-          <span class="block max-w-32 truncate text-xs text-muted-foreground">{usuario.rol}</span>
+          <span class="block max-w-32 truncate text-xs text-muted-foreground uppercase tracking-wider">{usuario.rol}</span>
         </span>
       </div>
     </div>

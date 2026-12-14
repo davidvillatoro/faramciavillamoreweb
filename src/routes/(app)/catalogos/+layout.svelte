@@ -27,17 +27,17 @@
   </section>
 
   <nav
-    class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+    class="-mx-1 inline-flex flex-wrap items-center gap-1 overflow-x-auto rounded-md border border-border bg-muted p-1"
     aria-label="Secciones de catálogos"
   >
     {#each secciones as seccion (seccion.href)}
       <a
         href={seccion.href}
         aria-current={rutaActual === seccion.href ? 'page' : undefined}
-        class="shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition {rutaActual ===
+        class="shrink-0 rounded-md px-3.5 py-2 text-sm font-medium transition {rutaActual ===
         seccion.href
-          ? 'border-primary bg-primary text-primary-foreground'
-          : 'bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground'}"
+          ? 'bg-primary text-primary-foreground'
+          : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'}"
       >
         {seccion.titulo}
       </a>
