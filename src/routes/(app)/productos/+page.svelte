@@ -1,0 +1,479 @@
+<script lang="ts">
+  import { enhance } from '$app/forms'
+  import Pencil from 'lucide-svelte/icons/pencil'
+  import Plus from 'lucide-svelte/icons/plus'
+  import Power from 'lucide-svelte/icons/power'
+  import BadgeEstado from '#lib/components/BadgeEstado.svelte'
+  import Buscador from '#lib/components/Buscador.svelte'
+  import BuscadorProductos from '#lib/components/BuscadorProductos.svelte'
+  import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
+  import DataTable from '#lib/components/DataTable.svelte'
+  import FormularioModal from '#lib/components/FormularioModal.svelte'
+  import ProductoForm from '#lib/components/ProductoForm.svelte'
+  import { mostrarToast } from '#lib/toast.svelte.js'
+  import type { DatosProducto } from '#lib/validacion/producto.js'
+  import type { PageProps } from './$types'
+
+  let { data, form }: PageProps = $props()
+
+  type ProductoFila = (typeof data.filas)[number]
+
+  const datosVacios: DatosProducto = {
+    nombre: '',
+    descripcion: '',
+    codigo: '',
+    requiereReceta: false,
+    controlEspecial: false,
+    esServicio: false,
+    categoriaId: '',
+    laboratorioId: '',
+  }
+
+  function enlacePagina(pagina: number): string {
+    const parametros = new URLSearchParams()
+
+    if (data.busqueda) parametros.set('q', data.busqueda)
+    if (data.mostrarInactivos) parametros.set('mostrarInactivos', '1')
+    if (data.filtroRequiereReceta) parametros.set('filtroRequiereReceta', '1')
+    if (data.filtroControlEspecial) parametros.set('filtroControlEspecial', '1')
+    if (data.filtroEsServicio) parametros.set('filtroEsServicio', '1')
+    if (data.categoriaId) parametros.set('categoriaId', data.categoriaId)
+    if (data.laboratorioId) parametros.set('laboratorioId', data.laboratorioId)
+    if (data.orden === 'desc') parametros.set('orden', 'desc')
+    parametros.set('pagina', String(pagina))
+
+    return `?${parametros.toString()}`
+  }
+
+  let terminoBusqueda = $state('')
+  let terminoBusquedaPos = $state('')
+  let modalCrearAbierto = $state(false)
+  let modalEditarAbierto = $state(false)
+  let modalConfirmarAbierto = $state(false)
+  let productoEditando = $state<ProductoFila | null>(null)
+  let productoAlternar = $state<ProductoFila | null>(null)
+  let datosCrear = $state<DatosProducto>({ ...datosVacios })
+  let datosEditar = $state<DatosProducto>({ ...datosVacios })
+  let procesandoCrear = $state(false)
+  let procesandoEditar = $state(false)
+  let procesandoAlternar = $state(false)
+  let formularioAvisado: unknown = null
+
+  let errorGeneral = $derived(form && 'error' in form ? form.error : undefined)
+  let erroresCrear = $derived(
+    form && 'crearAbierto' in form && 'errores' in form ? form.errores : undefined,
+  )
+  let erroresEditar = $derived(
+    form && 'actualizarAbierto' in form && 'errores' in form ? form.errores : undefined,
+  )
+
+  $effect(() => {
+    terminoBusqueda = data.busqueda
+  })
+
+  $effect(() => {
+    terminoBusquedaPos = data.busquedaPos
+  })
+
+  $effect(() => {
+    if (form && 'crearAbierto' in form && form.crearAbierto) {
+      modalCrearAbierto = true
+      datosCrear = {
+        nombre: form.nombre ?? '',
+        descripcion: form.descripcion ?? '',
+        codigo: form.codigo ?? '',
+        requiereReceta: form.requiereReceta ?? false,
+        controlEspecial: form.controlEspecial ?? false,
+        esServicio: form.esServicio ?? false,
+        categoriaId: form.categoriaId ?? '',
+        laboratorioId: form.laboratorioId ?? '',
+      }
+    }
+  })
+
+  $effect(() => {
+    if (form && 'actualizarAbierto' in form && form.actualizarAbierto) {
+      modalEditarAbierto = true
+      datosEditar = {
+        nombre: form.nombre ?? '',
+        descripcion: form.descripcion ?? '',
+        codigo: form.codigo ?? '',
+        requiereReceta: form.requiereReceta ?? false,
+        controlEspecial: form.controlEspecial ?? false,
+        esServicio: form.esServicio ?? false,
+        categoriaId: form.categoriaId ?? '',
+        laboratorioId: form.laboratorioId ?? '',
+      }
+    }
+  })
+
+  $effect(() => {
+    if (form && 'exito' in form && form.exito) {
+      if (formularioAvisado !== form) {
+        formularioAvisado = form
+        mostrarToast(form.exito)
+      }
+      modalCrearAbierto = false
+      modalEditarAbierto = false
+      modalConfirmarAbierto = false
+      productoEditando = null
+      productoAlternar = null
+      datosCrear = { ...datosVacios }
+      datosEditar = { ...datosVacios }
+    }
+  })
+
+  $effect(() => {
+    if (!form || formularioAvisado === form) return
+    if ('error' in form && form.error && !modalCrearAbierto && !modalEditarAbierto && !modalConfirmarAbierto) {
+      formularioAvisado = form
+      mostrarToast(form.error, 'error')
+    }
+  })
+
+  function buscarCategoria(categoriaId: string | null): string {
+    if (!categoriaId) return '—'
+    return (
+      data.categorias.find((categoria) => categoria.id === categoriaId)?.nombre ??
+      '—'
+    )
+  }
+
+  function buscarLaboratorio(laboratorioId: string | null): string {
+    if (!laboratorioId) return '—'
+    return (
+      data.laboratorios.find((laboratorio) => laboratorio.id === laboratorioId)
+        ?.nombre ?? '—'
+    )
+  }
+
+  function abrirCrear(): void {
+    datosCrear = { ...datosVacios }
+    modalCrearAbierto = true
+  }
+
+  function abrirEditar(producto: ProductoFila): void {
+    productoEditando = producto
+    datosEditar = {
+      nombre: producto.nombre,
+      descripcion: producto.descripcion ?? '',
+      codigo: producto.codigo ?? '',
+      requiereReceta: producto.requiereReceta,
+      controlEspecial: producto.controlEspecial,
+      esServicio: producto.esServicio,
+      categoriaId: producto.categoriaId ?? '',
+      laboratorioId: producto.laboratorioId ?? '',
+    }
+    modalEditarAbierto = true
+  }
+
+  function abrirAlternar(producto: ProductoFila): void {
+    productoAlternar = producto
+    modalConfirmarAbierto = true
+  }
+
+  function enviarAlCambiar(evento: Event): void {
+    const formulario = (evento.currentTarget as HTMLInputElement | HTMLSelectElement)
+      .form
+    formulario?.requestSubmit()
+  }
+</script>
+
+<div class="space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+    <div>
+      <h2 class="text-lg font-semibold text-foreground">Productos</h2>
+      <p class="mt-1 text-sm text-muted-foreground">
+        Productos, presentaciones y componentes asociados.
+      </p>
+    </div>
+    {#if data.puedeModificar}
+      <button
+        type="button"
+        onclick={abrirCrear}
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+      >
+        <Plus size={16} strokeWidth={1.8} />
+        Nuevo producto
+      </button>
+    {/if}
+  </div>
+
+  <section class="rounded-xl border bg-card p-5">
+    <h3 class="mb-2 text-sm font-semibold">Búsqueda rápida</h3>
+    <form method="GET">
+      <BuscadorProductos
+        bind:valor={terminoBusquedaPos}
+        resultados={data.resultadosBusqueda}
+      />
+    </form>
+  </section>
+
+  <form method="GET">
+    <DataTable
+      filas={data.filas}
+      total={data.total}
+      pagina={data.pagina}
+      totalPaginas={data.totalPaginas}
+      etiquetaVacio="No se encontraron productos."
+      enlacePagina={enlacePagina}
+    >
+      {#snippet barra()}
+        <div class="w-full sm:w-64">
+          <Buscador bind:valor={terminoBusqueda} placeholder="Buscar producto…" />
+        </div>
+        <label class="flex items-center gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            name="filtroRequiereReceta"
+            value="1"
+            checked={data.filtroRequiereReceta === true}
+            onchange={enviarAlCambiar}
+            class="size-4 rounded border-input accent-villamore-turquesa"
+          />
+          Requiere receta
+        </label>
+        <label class="flex items-center gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            name="filtroControlEspecial"
+            value="1"
+            checked={data.filtroControlEspecial === true}
+            onchange={enviarAlCambiar}
+            class="size-4 rounded border-input accent-villamore-turquesa"
+          />
+          Control especial
+        </label>
+        <label class="flex items-center gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            name="filtroEsServicio"
+            value="1"
+            checked={data.filtroEsServicio === true}
+            onchange={enviarAlCambiar}
+            class="size-4 rounded border-input accent-villamore-turquesa"
+          />
+          Servicio
+        </label>
+        <select
+          name="categoriaId"
+          aria-label="Filtrar por categoría"
+          value={data.categoriaId ?? ''}
+          onchange={enviarAlCambiar}
+          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+        >
+          <option value="">Todas</option>
+          {#each data.categorias as categoria (categoria.id)}
+            <option value={categoria.id}>{categoria.nombre}</option>
+          {/each}
+        </select>
+        <select
+          name="laboratorioId"
+          aria-label="Filtrar por laboratorio"
+          value={data.laboratorioId ?? ''}
+          onchange={enviarAlCambiar}
+          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+        >
+          <option value="">Todos</option>
+          {#each data.laboratorios as laboratorio (laboratorio.id)}
+            <option value={laboratorio.id}>{laboratorio.nombre}</option>
+          {/each}
+        </select>
+        <select
+          name="orden"
+          aria-label="Ordenar por nombre"
+          value={data.orden}
+          onchange={enviarAlCambiar}
+          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+        >
+          <option value="asc">Nombre A–Z</option>
+          <option value="desc">Nombre Z–A</option>
+        </select>
+      {/snippet}
+
+      {#snippet encabezado()}
+        <th>Nombre</th>
+        <th>Código</th>
+        <th>Categoría</th>
+        <th>Laboratorio</th>
+        <th>Presentaciones</th>
+        <th>Receta</th>
+        <th>Control</th>
+        <th>Servicio</th>
+        <th>Estado</th>
+        <th class="text-right">Acciones</th>
+      {/snippet}
+
+      {#snippet fila(producto)}
+        <td class="font-medium">{producto.nombre}</td>
+        <td class="text-muted-foreground">{producto.codigo ?? '—'}</td>
+        <td class="text-muted-foreground">{buscarCategoria(producto.categoriaId)}</td>
+        <td class="text-muted-foreground">{buscarLaboratorio(producto.laboratorioId)}</td>
+        <td class="text-muted-foreground">{producto.totalPresentaciones}</td>
+        <td class="text-muted-foreground">{producto.requiereReceta ? 'Sí' : 'No'}</td>
+        <td class="text-muted-foreground">{producto.controlEspecial ? 'Sí' : 'No'}</td>
+        <td class="text-muted-foreground">{producto.esServicio ? 'Sí' : 'No'}</td>
+        <td><BadgeEstado activo={producto.activo} /></td>
+        <td>
+          {#if data.puedeModificar}
+            <div class="flex justify-end gap-2">
+              <button
+                type="button"
+                onclick={() => abrirEditar(producto)}
+                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+              >
+                <Pencil size={14} strokeWidth={1.8} />
+                Editar
+              </button>
+              <button
+                type="button"
+                onclick={() => abrirAlternar(producto)}
+                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition {producto.activo
+                  ? 'border-destructive/40 text-destructive hover:bg-destructive/10'
+                  : 'hover:bg-accent'}"
+              >
+                <Power size={14} strokeWidth={1.8} />
+                {producto.activo ? 'Desactivar' : 'Activar'}
+              </button>
+            </div>
+          {/if}
+        </td>
+      {/snippet}
+
+      {#snippet vacio()}
+        <div class="flex flex-col items-center gap-3 py-8 text-center">
+          <p class="text-sm font-medium text-foreground">No se encontraron productos.</p>
+          <p class="text-xs text-muted-foreground">
+            Ajusta la búsqueda o crea el primer producto.
+          </p>
+          {#if data.puedeModificar}
+            <button
+              type="button"
+              onclick={abrirCrear}
+              class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+            >
+              <Plus size={16} strokeWidth={1.8} />
+              Nuevo producto
+            </button>
+          {/if}
+        </div>
+      {/snippet}
+    </DataTable>
+  </form>
+</div>
+
+<form
+  method="POST"
+  action="?/crear"
+  use:enhance={() => {
+    procesandoCrear = true
+    return async ({ update }) => {
+      procesandoCrear = false
+      await update()
+    }
+  }}
+>
+  <FormularioModal
+    bind:abrir={modalCrearAbierto}
+    titulo="Nuevo producto"
+    descripcion="Completa los datos del producto."
+  >
+    <ProductoForm
+      datos={datosCrear}
+      errores={erroresCrear}
+      categorias={data.categorias}
+      laboratorios={data.laboratorios}
+    />
+
+    {#snippet pie()}
+      <button
+        type="button"
+        disabled={procesandoCrear}
+        onclick={() => (modalCrearAbierto = false)}
+        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        disabled={procesandoCrear}
+        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {procesandoCrear ? 'Guardando…' : 'Guardar'}
+      </button>
+    {/snippet}
+  </FormularioModal>
+</form>
+
+<form
+  method="POST"
+  action="?/actualizar"
+  use:enhance={() => {
+    procesandoEditar = true
+    return async ({ update }) => {
+      procesandoEditar = false
+      await update()
+    }
+  }}
+>
+  <input type="hidden" name="id" value={productoEditando?.id ?? ''} />
+  <FormularioModal
+    bind:abrir={modalEditarAbierto}
+    titulo="Editar producto"
+    descripcion="Actualiza los datos del producto."
+  >
+    <ProductoForm
+      datos={datosEditar}
+      errores={erroresEditar}
+      categorias={data.categorias}
+      laboratorios={data.laboratorios}
+    />
+
+    {#snippet pie()}
+      <button
+        type="button"
+        disabled={procesandoEditar}
+        onclick={() => (modalEditarAbierto = false)}
+        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        disabled={procesandoEditar}
+        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {procesandoEditar ? 'Guardando…' : 'Guardar cambios'}
+      </button>
+    {/snippet}
+  </FormularioModal>
+</form>
+
+<form
+  method="POST"
+  action="?/alternarActivo"
+  use:enhance={() => {
+    procesandoAlternar = true
+    return async ({ update }) => {
+      procesandoAlternar = false
+      modalConfirmarAbierto = false
+      await update()
+    }
+  }}
+>
+  <input type="hidden" name="id" value={productoAlternar?.id ?? ''} />
+  <input
+    type="hidden"
+    name="activo"
+    value={productoAlternar ? String(!productoAlternar.activo) : ''}
+  />
+  <ConfirmarModal
+    bind:abrir={modalConfirmarAbierto}
+    titulo={productoAlternar?.activo ? 'Desactivar producto' : 'Activar producto'}
+    mensaje={`¿Seguro que quieres ${productoAlternar?.activo ? 'desactivar' : 'activar'} “${productoAlternar?.nombre ?? ''}”? El registro no se eliminará.`}
+    textoConfirmar={productoAlternar?.activo ? 'Desactivar' : 'Activar'}
+    peligroso={productoAlternar?.activo ?? false}
+    confirmando={procesandoAlternar}
+    tipoBotonConfirmar="submit"
+  />
+</form>

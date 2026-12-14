@@ -1,6 +1,6 @@
 # SPEC 04 — Inventario y lotes (FEFO)
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 03
 > **Fecha:** 2026-12-11
 > **Objetivo:** Controlar lotes y existencias por presentación con asignación FEFO, alertas de stock y vencimiento, y correcciones de inventario.

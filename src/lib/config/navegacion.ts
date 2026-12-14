@@ -45,7 +45,7 @@ export const navegacion: SeccionNavegacion[] = [
     href: '/productos',
     icono: Package,
     roles: [...todosLosRoles],
-    proximamente: true,
+    proximamente: false,
   },
   {
     id: 'inventario',
