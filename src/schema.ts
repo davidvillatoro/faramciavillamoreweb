@@ -298,6 +298,16 @@ export const ventaItems = pgTable("venta_items", {
   cantidadUnidades: integer("cantidadUnidades"),
 });
 
+export const pagos = pgTable("pagos", {
+  id: text("id").primaryKey(),
+  ventaId: text("ventaId")
+    .notNull()
+    .references(() => ventas.id, { onUpdate: "cascade", onDelete: "cascade" }),
+  metodoPago: metodoPagoEnum("metodoPago").notNull(),
+  monto: doublePrecision("monto").notNull(),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+});
+
 export const productosComponentes = pgTable("productos_componentes", {
   productoId: text("productoId")
     .notNull()

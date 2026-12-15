@@ -1,0 +1,450 @@
+import { randomUUID } from 'node:crypto'
+import { and, asc, desc, eq, gt, gte, inArray, sql } from 'drizzle-orm'
+import {
+  inventarios,
+  lotes,
+  pagos,
+  presentacionesProducto,
+  productos,
+  ventaItems,
+  ventas,
+} from '../../schema.js'
+import { baseDatos } from './db.js'
+import { sincronizarCantidadesLote } from './inventario.js'
+import { normalizarVenta, validarCrearVentaInput } from '#lib/validacion/venta.js'
+
+export type VentaCreada = {
+  id: string
+  numero: number
+  total: number
+  cambio: number | null
+  estado: 'COMPLETADA' | 'ANULADA' | 'PENDIENTE' | 'FACTURADA'
+}
+
+type PresentacionVenta = {
+  presentacionId: string
+  productoId: string
+  precioVenta: number
+  productoActivo: boolean
+  presentacionActiva: boolean
+  esServicio: boolean
+  nombreProducto: string
+}
+
+type AsignacionInventario = {
+  loteId: string
+  inventarioId: string
+  cantidad: number
+}
+
+type Tx = Parameters<Parameters<typeof baseDatos.transaction>[0]>[0]
+
+async function obtenerPresentacionesVenta(ids: string[]): Promise<Map<string, PresentacionVenta>> {
+  const filas = await baseDatos
+    .select({
+      presentacionId: presentacionesProducto.id,
+      productoId: productos.id,
+      precioVenta: presentacionesProducto.precioVenta,
+      productoActivo: productos.activo,
+      presentacionActiva: presentacionesProducto.activo,
+      esServicio: productos.esServicio,
+      nombreProducto: productos.nombre,
+    })
+    .from(presentacionesProducto)
+    .innerJoin(productos, eq(productos.id, presentacionesProducto.productoId))
+    .where(inArray(presentacionesProducto.id, ids))
+
+  return new Map(filas.map((fila) => [fila.presentacionId, fila]))
+}
+
+async function obtenerAsignacionesFEFO(
+  tx: Tx,
+  productoId: string,
+  presentacionId: string,
+  cantidad: number,
+  nombreProducto: string,
+): Promise<AsignacionInventario[]> {
+  const ahora = new Date()
+
+  const candidatos = await tx
+    .select({
+      loteId: lotes.id,
+      inventarioId: inventarios.id,
+      cantidadInventario: inventarios.cantidad,
+      cantidadDisponibleLote: lotes.cantidadDisponible,
+    })
+    .from(inventarios)
+    .innerJoin(lotes, eq(lotes.id, inventarios.loteId))
+    .where(
+      and(
+        eq(lotes.productoId, productoId),
+        eq(inventarios.presentacionId, presentacionId),
+        eq(inventarios.activo, true),
+        eq(lotes.activo, true),
+        eq(lotes.estado, 'DISPONIBLE'),
+        gt(inventarios.cantidad, 0),
+        gt(lotes.cantidadDisponible, 0),
+        gte(lotes.fechaVencimiento, ahora),
+      ),
+    )
+    .orderBy(
+      asc(lotes.fechaVencimiento),
+      asc(lotes.fechaRecepcion),
+      asc(inventarios.ordenFefo),
+      asc(lotes.createdAt),
+    )
+    .for('update')
+
+  const asignaciones: AsignacionInventario[] = []
+  let restante = cantidad
+
+  for (const candidato of candidatos) {
+    if (restante === 0) break
+
+    const disponible = Math.min(candidato.cantidadInventario, candidato.cantidadDisponibleLote)
+    const tomar = Math.min(restante, disponible)
+    if (tomar <= 0) continue
+
+    asignaciones.push({
+      loteId: candidato.loteId,
+      inventarioId: candidato.inventarioId,
+      cantidad: tomar,
+    })
+    restante -= tomar
+  }
+
+  if (restante > 0) {
+    throw new Error(`No hay existencias suficientes para ${nombreProducto}. Faltan ${restante} unidad(es).`)
+  }
+
+  return asignaciones
+}
+
+function repartirSubtotal(subtotal: number, descuento: number, asignaciones: AsignacionInventario[], cantidadTotal: number) {
+  let descuentoAcumulado = 0
+  let subtotalAcumulado = 0
+
+  return asignaciones.map((asignacion, indice) => {
+    const esUltimo = indice === asignaciones.length - 1
+    const proporcion = asignacion.cantidad / cantidadTotal
+    const descuentoParte = esUltimo
+      ? Math.round((descuento - descuentoAcumulado + Number.EPSILON) * 100) / 100
+      : Math.round((descuento * proporcion + Number.EPSILON) * 100) / 100
+    const subtotalParte = esUltimo
+      ? Math.round((subtotal - subtotalAcumulado + Number.EPSILON) * 100) / 100
+      : Math.round((subtotal * proporcion + Number.EPSILON) * 100) / 100
+
+    descuentoAcumulado = Math.round((descuentoAcumulado + descuentoParte + Number.EPSILON) * 100) / 100
+    subtotalAcumulado = Math.round((subtotalAcumulado + subtotalParte + Number.EPSILON) * 100) / 100
+
+    return {
+      ...asignacion,
+      descuento: Math.max(0, descuentoParte),
+      subtotal: Math.max(0, subtotalParte),
+    }
+  })
+}
+
+export async function crearVenta(
+  entrada: unknown,
+  contexto: {
+    usuarioId: string
+    puedeEditarPrecio: boolean
+    puedeAplicarDescuento: boolean
+  },
+): Promise<VentaCreada> {
+  const datos = validarCrearVentaInput(entrada, {
+    puedeEditarPrecio: contexto.puedeEditarPrecio,
+    puedeAplicarDescuento: contexto.puedeAplicarDescuento,
+  })
+
+  const idsPresentaciones = [...new Set(datos.items.map((item) => item.presentacionId))]
+  const presentaciones = await obtenerPresentacionesVenta(idsPresentaciones)
+
+  for (const id of idsPresentaciones) {
+    if (!presentaciones.has(id)) {
+      throw new Error('Una de las presentaciones seleccionadas no existe.')
+    }
+  }
+
+  for (const item of datos.items) {
+    const presentacion = presentaciones.get(item.presentacionId)
+    if (!presentacion) {
+      throw new Error('Una de las presentaciones seleccionadas no existe.')
+    }
+    if (!presentacion.productoActivo || !presentacion.presentacionActiva) {
+      throw new Error(`La presentación de ${presentacion.nombreProducto} no está disponible para la venta.`)
+    }
+  }
+
+  const precios = new Map<string, number>()
+  for (const [id, presentacion] of presentaciones.entries()) {
+    precios.set(id, presentacion.precioVenta)
+  }
+
+  const ventaNormalizada = normalizarVenta(datos, precios)
+
+  return baseDatos.transaction(async (tx) => {
+    const ventaId = randomUUID()
+    const ahora = new Date()
+
+    const [ventaInsertada] = await tx
+      .insert(ventas)
+      .values({
+        id: ventaId,
+        fecha: ahora,
+        total: ventaNormalizada.total,
+        subtotal: ventaNormalizada.subtotal,
+        descuento: ventaNormalizada.descuento,
+        impuesto: ventaNormalizada.impuesto,
+        metodoPago: ventaNormalizada.metodoPago,
+        estado: 'COMPLETADA',
+        notas: null,
+        nitReceptor: ventaNormalizada.nitReceptor,
+        nombreReceptor: ventaNormalizada.nombreReceptor,
+        direccionReceptor: ventaNormalizada.direccionReceptor,
+        efectivoRecibido: ventaNormalizada.efectivoRecibido,
+        cambio: ventaNormalizada.cambio,
+        usuarioId: contexto.usuarioId,
+        clienteId: ventaNormalizada.clienteId,
+        createdAt: ahora,
+        updatedAt: ahora,
+      })
+      .returning({
+        id: ventas.id,
+        numero: ventas.numero,
+        total: ventas.total,
+        cambio: ventas.cambio,
+        estado: ventas.estado,
+      })
+
+    if (!ventaInsertada) {
+      throw new Error('No se pudo registrar la venta.')
+    }
+
+    for (const item of ventaNormalizada.items) {
+      const presentacion = presentaciones.get(item.presentacionId)
+      if (!presentacion) {
+        throw new Error('Una de las presentaciones seleccionadas no existe.')
+      }
+
+      if (presentacion.esServicio) {
+        await tx.insert(ventaItems).values({
+          id: randomUUID(),
+          cantidad: item.cantidad,
+          precioUnit: item.precioUnit,
+          descuento: item.descuento,
+          subtotal: item.subtotal,
+          presentacionId: item.presentacionId,
+          ventaId,
+          loteId: null,
+          cantidadUnidades: item.cantidad,
+        })
+        continue
+      }
+
+      const asignaciones = await obtenerAsignacionesFEFO(
+        tx,
+        presentacion.productoId,
+        item.presentacionId,
+        item.cantidad,
+        presentacion.nombreProducto,
+      )
+
+      const partes = repartirSubtotal(item.subtotal, item.descuento, asignaciones, item.cantidad)
+
+      for (const parte of partes) {
+        await tx
+          .update(inventarios)
+          .set({
+            cantidad: sql`${inventarios.cantidad} - ${parte.cantidad}`,
+            updatedAt: ahora,
+          })
+          .where(eq(inventarios.id, parte.inventarioId))
+
+        await tx.insert(ventaItems).values({
+          id: randomUUID(),
+          cantidad: parte.cantidad,
+          precioUnit: item.precioUnit,
+          descuento: parte.descuento,
+          subtotal: parte.subtotal,
+          presentacionId: item.presentacionId,
+          ventaId,
+          loteId: parte.loteId,
+          cantidadUnidades: parte.cantidad,
+        })
+      }
+
+      const idsLotes = [...new Set(partes.map((parte) => parte.loteId))]
+      for (const loteId of idsLotes) {
+        await sincronizarCantidadesLote(tx, loteId)
+
+        const [lote] = await tx
+          .select({ cantidadDisponible: lotes.cantidadDisponible, estado: lotes.estado })
+          .from(lotes)
+          .where(eq(lotes.id, loteId))
+          .limit(1)
+
+        if (lote && lote.cantidadDisponible === 0 && lote.estado === 'DISPONIBLE') {
+          await tx
+            .update(lotes)
+            .set({ estado: 'VENDIDO', updatedAt: ahora })
+            .where(eq(lotes.id, loteId))
+        }
+      }
+    }
+
+    for (const pago of ventaNormalizada.pagos) {
+      await tx.insert(pagos).values({
+        id: randomUUID(),
+        ventaId,
+        metodoPago: pago.metodoPago,
+        monto: pago.monto,
+        createdAt: ahora,
+      })
+    }
+
+    return ventaInsertada
+  })
+}
+
+export async function obtenerVenta(ventaId: string) {
+  const [venta] = await baseDatos
+    .select()
+    .from(ventas)
+    .where(eq(ventas.id, ventaId))
+    .limit(1)
+
+  if (!venta) {
+    throw new Error('La venta no existe.')
+  }
+
+  const items = await baseDatos
+    .select()
+    .from(ventaItems)
+    .where(eq(ventaItems.ventaId, ventaId))
+
+  const pagosVenta = await baseDatos
+    .select()
+    .from(pagos)
+    .where(eq(pagos.ventaId, ventaId))
+
+  return { venta, items, pagos: pagosVenta }
+}
+
+export async function listarVentasRecientes(limite = 20) {
+  const cantidad = Math.min(100, Math.max(1, Math.trunc(limite)))
+  return baseDatos.select().from(ventas).orderBy(desc(ventas.fecha)).limit(cantidad)
+}
+
+export async function anularVenta(ventaId: string): Promise<{ id: string; estado: 'ANULADA' }> {
+  if (typeof ventaId !== 'string' || ventaId.trim() === '') {
+    throw new Error('La venta es obligatoria.')
+  }
+
+  return baseDatos.transaction(async (tx) => {
+    const [venta] = await tx
+      .select({ id: ventas.id, estado: ventas.estado })
+      .from(ventas)
+      .where(eq(ventas.id, ventaId))
+      .limit(1)
+
+    if (!venta) {
+      throw new Error('La venta no existe.')
+    }
+
+    if (venta.estado === 'ANULADA') {
+      throw new Error('La venta ya está anulada.')
+    }
+
+    if (venta.estado !== 'COMPLETADA') {
+      throw new Error('Solo se pueden anular ventas completadas.')
+    }
+
+    const items = await tx
+      .select({
+        id: ventaItems.id,
+        presentacionId: ventaItems.presentacionId,
+        loteId: ventaItems.loteId,
+        cantidad: ventaItems.cantidad,
+        cantidadUnidades: ventaItems.cantidadUnidades,
+      })
+      .from(ventaItems)
+      .where(eq(ventaItems.ventaId, ventaId))
+
+    const ahora = new Date()
+
+    for (const item of items) {
+      if (!item.loteId) continue
+
+      const cantidadARevertir = item.cantidadUnidades ?? item.cantidad
+      if (!Number.isInteger(cantidadARevertir) || cantidadARevertir <= 0) {
+        throw new Error('La cantidad a revertir no es válida.')
+      }
+
+      const [inventario] = await tx
+        .select({ id: inventarios.id })
+        .from(inventarios)
+        .where(
+          and(
+            eq(inventarios.loteId, item.loteId),
+            eq(inventarios.presentacionId, item.presentacionId),
+          ),
+        )
+        .limit(1)
+
+      if (!inventario) {
+        throw new Error('No se encontró el inventario asociado al ítem de venta.')
+      }
+
+      await tx
+        .update(inventarios)
+        .set({
+          cantidad: sql`${inventarios.cantidad} + ${cantidadARevertir}`,
+          updatedAt: ahora,
+        })
+        .where(eq(inventarios.id, inventario.id))
+
+      await sincronizarCantidadesLote(tx, item.loteId)
+
+      const [lote] = await tx
+        .select({
+          id: lotes.id,
+          estado: lotes.estado,
+          cantidadDisponible: lotes.cantidadDisponible,
+          fechaVencimiento: lotes.fechaVencimiento,
+        })
+        .from(lotes)
+        .where(eq(lotes.id, item.loteId))
+        .limit(1)
+
+      if (!lote) {
+        throw new Error('No se encontró el lote asociado al ítem de venta.')
+      }
+
+      if (lote.estado === 'DAÑADO' || lote.estado === 'RETIRADO') {
+        continue
+      }
+
+      if (lote.cantidadDisponible > 0) {
+        const nuevoEstado = lote.fechaVencimiento < ahora ? 'VENCIDO' : 'DISPONIBLE'
+        await tx
+          .update(lotes)
+          .set({ estado: nuevoEstado, updatedAt: ahora })
+          .where(eq(lotes.id, lote.id))
+      }
+    }
+
+    const [ventaAnulada] = await tx
+      .update(ventas)
+      .set({ estado: 'ANULADA', updatedAt: ahora })
+      .where(eq(ventas.id, ventaId))
+      .returning({ id: ventas.id, estado: ventas.estado })
+
+    if (!ventaAnulada) {
+      throw new Error('No se pudo anular la venta.')
+    }
+
+    return { id: ventaAnulada.id, estado: 'ANULADA' }
+  })
+}

@@ -35,10 +35,10 @@ export const navegacion: SeccionNavegacion[] = [
   {
     id: 'punto-venta',
     titulo: 'Punto de venta',
-    href: '/punto-venta',
+    href: '/pos',
     icono: ShoppingCart,
-    roles: ['ADMIN', 'CAJERO'],
-    proximamente: true,
+    roles: ['ADMIN', 'CAJERO', 'FARMACEUTICO'],
+    proximamente: false,
   },
   {
     id: 'productos',

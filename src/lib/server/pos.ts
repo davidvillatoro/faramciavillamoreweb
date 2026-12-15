@@ -1,0 +1,399 @@
+﻿import { and, asc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm'
+import {
+  categorias,
+  componentes,
+  inventarios,
+  laboratorios,
+  presentacionesProducto,
+  productos,
+  productosComponentes,
+  tiposPresentacion,
+  unidadesMedida,
+} from '../../schema.js'
+import { baseDatos } from './db.js'
+
+export type PresentacionPOS = {
+  id: string
+  productoId: string
+  nombre: string
+  codigoBarras: string | null
+  precioVenta: number
+  precioCosto: number | null
+  stockMinimo: number
+  stockDisponible: number
+  activo: boolean
+  tipoPresentacion: string
+  abreviaturaTipoPresentacion: string
+  unidadMedida: string
+  abreviaturaUnidadMedida: string
+}
+
+export type ProductoPOS = {
+  id: string
+  nombre: string
+  codigo: string | null
+  descripcion: string | null
+  requiereReceta: boolean
+  controlEspecial: boolean
+  esServicio: boolean
+  activo: boolean
+  categoriaId: string | null
+  categoriaNombre: string | null
+  categoriaActiva: boolean | null
+  laboratorioId: string | null
+  laboratorioNombre: string | null
+  laboratorioActivo: boolean | null
+  componentes: string[]
+  presentaciones: PresentacionPOS[]
+}
+
+type FilaProductoPOS = {
+  productoId: string
+  productoNombre: string
+  productoCodigo: string | null
+  productoDescripcion: string | null
+  requiereReceta: boolean
+  controlEspecial: boolean
+  esServicio: boolean
+  productoActivo: boolean
+  categoriaId: string | null
+  categoriaNombre: string | null
+  categoriaActiva: boolean | null
+  laboratorioId: string | null
+  laboratorioNombre: string | null
+  laboratorioActivo: boolean | null
+  presentacionId: string | null
+  codigoBarras: string | null
+  precioVenta: number | null
+  precioCosto: number | null
+  stockMinimo: number | null
+  presentacionActiva: boolean | null
+  tipoPresentacion: string | null
+  abreviaturaTipoPresentacion: string | null
+  unidadMedida: string | null
+  abreviaturaUnidadMedida: string | null
+}
+
+function escaparPatronBusqueda(termino: string): string {
+  return `%${termino.replace(/[\\%_]/g, (caracter) => `\\${caracter}`)}%`
+}
+
+function normalizarBusqueda(busqueda: string | undefined): string {
+  return busqueda?.trim() ?? ''
+}
+
+function mapearPresentacion(
+  fila: FilaProductoPOS,
+  stockPorPresentacion: Map<string, number> = new Map(),
+): PresentacionPOS | null {
+  if (
+    !fila.presentacionId ||
+    !fila.presentacionActiva ||
+    fila.precioVenta === null ||
+    fila.stockMinimo === null ||
+    !fila.tipoPresentacion ||
+    !fila.abreviaturaTipoPresentacion ||
+    !fila.unidadMedida ||
+    !fila.abreviaturaUnidadMedida
+  ) {
+    return null
+  }
+
+  return {
+    id: fila.presentacionId,
+    productoId: fila.productoId,
+    nombre: `${fila.tipoPresentacion} ${fila.abreviaturaUnidadMedida}`.trim(),
+    codigoBarras: fila.codigoBarras,
+    precioVenta: fila.precioVenta,
+    precioCosto: fila.precioCosto,
+    stockMinimo: fila.stockMinimo,
+    stockDisponible: stockPorPresentacion.get(fila.presentacionId) ?? 0,
+    activo: fila.presentacionActiva,
+    tipoPresentacion: fila.tipoPresentacion,
+    abreviaturaTipoPresentacion: fila.abreviaturaTipoPresentacion,
+    unidadMedida: fila.unidadMedida,
+    abreviaturaUnidadMedida: fila.abreviaturaUnidadMedida,
+  }
+}
+
+function agruparProductos(
+  filas: FilaProductoPOS[],
+  stockPorPresentacion: Map<string, number> = new Map(),
+  componentesPorProducto: Map<string, string[]> = new Map(),
+): ProductoPOS[] {
+  const productosPorId = new Map<string, ProductoPOS>()
+
+  for (const fila of filas) {
+    const existente = productosPorId.get(fila.productoId)
+
+    if (!existente) {
+      productosPorId.set(fila.productoId, {
+        id: fila.productoId,
+        nombre: fila.productoNombre,
+        codigo: fila.productoCodigo,
+        descripcion: fila.productoDescripcion,
+        requiereReceta: fila.requiereReceta,
+        controlEspecial: fila.controlEspecial,
+        esServicio: fila.esServicio,
+        activo: fila.productoActivo,
+        categoriaId: fila.categoriaId,
+        categoriaNombre: fila.categoriaNombre,
+        categoriaActiva: fila.categoriaActiva,
+        laboratorioId: fila.laboratorioId,
+        laboratorioNombre: fila.laboratorioNombre,
+        laboratorioActivo: fila.laboratorioActivo,
+        componentes: componentesPorProducto.get(fila.productoId) ?? [],
+        presentaciones: [],
+      })
+    }
+
+    const producto = productosPorId.get(fila.productoId)
+    const presentacion = mapearPresentacion(fila, stockPorPresentacion)
+
+    if (producto && presentacion && !producto.presentaciones.some((p) => p.id === presentacion.id)) {
+      producto.presentaciones.push(presentacion)
+    }
+  }
+
+  return [...productosPorId.values()]
+}
+
+async function obtenerComponentesPorProducto(idsProductos: string[]): Promise<Map<string, string[]>> {
+  const componentesPorProducto = new Map<string, string[]>()
+  if (idsProductos.length === 0) return componentesPorProducto
+
+  const filas = await baseDatos
+    .select({
+      productoId: productosComponentes.productoId,
+      nombreComponente: componentes.nombre,
+    })
+    .from(productosComponentes)
+    .innerJoin(componentes, eq(componentes.id, productosComponentes.componenteId))
+    .where(and(inArray(productosComponentes.productoId, idsProductos), eq(componentes.activo, true)))
+    .orderBy(asc(componentes.nombre))
+
+  for (const fila of filas) {
+    const lista = componentesPorProducto.get(fila.productoId) ?? []
+    if (!lista.includes(fila.nombreComponente)) lista.push(fila.nombreComponente)
+    componentesPorProducto.set(fila.productoId, lista)
+  }
+
+  return componentesPorProducto
+}
+
+async function consultarProductosPOS(condicion: SQL | undefined, limite: number): Promise<ProductoPOS[]> {
+  const filas = await baseDatos
+    .select({
+      productoId: productos.id,
+      productoNombre: productos.nombre,
+      productoCodigo: productos.codigo,
+      productoDescripcion: productos.descripcion,
+      requiereReceta: productos.requiereReceta,
+      controlEspecial: productos.controlEspecial,
+      esServicio: productos.esServicio,
+      productoActivo: productos.activo,
+      categoriaId: categorias.id,
+      categoriaNombre: categorias.nombre,
+      categoriaActiva: categorias.activo,
+      laboratorioId: laboratorios.id,
+      laboratorioNombre: laboratorios.nombre,
+      laboratorioActivo: laboratorios.activo,
+      presentacionId: presentacionesProducto.id,
+      codigoBarras: presentacionesProducto.codigoBarras,
+      precioVenta: presentacionesProducto.precioVenta,
+      precioCosto: presentacionesProducto.precioCosto,
+      stockMinimo: presentacionesProducto.stockMinimo,
+      presentacionActiva: presentacionesProducto.activo,
+      tipoPresentacion: tiposPresentacion.nombre,
+      abreviaturaTipoPresentacion: tiposPresentacion.abreviatura,
+      unidadMedida: unidadesMedida.nombre,
+      abreviaturaUnidadMedida: unidadesMedida.abreviatura,
+    })
+    .from(productos)
+    .leftJoin(categorias, eq(categorias.id, productos.categoriaId))
+    .leftJoin(laboratorios, eq(laboratorios.id, productos.laboratorioId))
+    .leftJoin(
+      presentacionesProducto,
+      and(
+        eq(presentacionesProducto.productoId, productos.id),
+        eq(presentacionesProducto.activo, true),
+      ),
+    )
+    .leftJoin(tiposPresentacion, eq(tiposPresentacion.id, presentacionesProducto.tipoPresentacionId))
+    .leftJoin(unidadesMedida, eq(unidadesMedida.id, presentacionesProducto.unidadMedidaId))
+    .where(condicion)
+    .orderBy(asc(productos.nombre), asc(tiposPresentacion.nombre))
+    .limit(limite)
+
+  const idsPresentaciones = [...new Set(filas.map((fila) => fila.presentacionId).filter((id): id is string => !!id))]
+  const idsProductos = [...new Set(filas.map((fila) => fila.productoId))]
+  const stockPorPresentacion = new Map<string, number>()
+
+  if (idsPresentaciones.length > 0) {
+    const filasStock = await baseDatos
+      .select({
+        presentacionId: inventarios.presentacionId,
+        stock: sql<number>`coalesce(sum(${inventarios.cantidad}), 0)`,
+      })
+      .from(inventarios)
+      .where(and(inArray(inventarios.presentacionId, idsPresentaciones), eq(inventarios.activo, true)))
+      .groupBy(inventarios.presentacionId)
+
+    for (const fila of filasStock) {
+      stockPorPresentacion.set(fila.presentacionId, Number(fila.stock ?? 0))
+    }
+  }
+
+  const componentesPorProducto = await obtenerComponentesPorProducto(idsProductos)
+  return agruparProductos(filas, stockPorPresentacion, componentesPorProducto)
+}
+
+export async function buscarProductosPOS(
+  busqueda: string,
+  opciones: { limite?: number } = {},
+): Promise<ProductoPOS[]> {
+  const termino = normalizarBusqueda(busqueda)
+  const limite = Math.min(100, Math.max(1, Math.trunc(opciones.limite ?? 30)))
+
+  const condiciones: SQL[] = [eq(productos.activo, true)]
+
+  if (termino !== '') {
+    const patron = escaparPatronBusqueda(termino)
+    const idsCoincidentes = await baseDatos
+      .select({ id: productos.id })
+      .from(productos)
+      .leftJoin(categorias, eq(categorias.id, productos.categoriaId))
+      .leftJoin(laboratorios, eq(laboratorios.id, productos.laboratorioId))
+      .leftJoin(
+        presentacionesProducto,
+        and(
+          eq(presentacionesProducto.productoId, productos.id),
+          eq(presentacionesProducto.activo, true),
+        ),
+      )
+      .where(
+        and(
+          eq(productos.activo, true),
+          or(
+            ilike(productos.nombre, patron),
+            ilike(productos.codigo, patron),
+            ilike(presentacionesProducto.codigoBarras, patron),
+            ilike(categorias.nombre, patron),
+            ilike(laboratorios.nombre, patron),
+          ),
+        ),
+      )
+
+    const ids = [...new Set(idsCoincidentes.map((fila) => fila.id))]
+
+    if (ids.length === 0) {
+      return []
+    }
+
+    condiciones.push(inArray(productos.id, ids))
+  }
+
+  return consultarProductosPOS(and(...condiciones), limite)
+}
+
+export async function obtenerPresentaciones(productoId: string): Promise<PresentacionPOS[]> {
+  if (typeof productoId !== 'string' || productoId.trim() === '') {
+    throw new Error('El producto es obligatorio.')
+  }
+
+  const filas = await baseDatos
+    .select({
+      productoId: productos.id,
+      productoNombre: productos.nombre,
+      productoCodigo: productos.codigo,
+      productoDescripcion: productos.descripcion,
+      requiereReceta: productos.requiereReceta,
+      controlEspecial: productos.controlEspecial,
+      esServicio: productos.esServicio,
+      productoActivo: productos.activo,
+      categoriaId: categorias.id,
+      categoriaNombre: categorias.nombre,
+      categoriaActiva: categorias.activo,
+      laboratorioId: laboratorios.id,
+      laboratorioNombre: laboratorios.nombre,
+      laboratorioActivo: laboratorios.activo,
+      presentacionId: presentacionesProducto.id,
+      codigoBarras: presentacionesProducto.codigoBarras,
+      precioVenta: presentacionesProducto.precioVenta,
+      precioCosto: presentacionesProducto.precioCosto,
+      stockMinimo: presentacionesProducto.stockMinimo,
+      presentacionActiva: presentacionesProducto.activo,
+      tipoPresentacion: tiposPresentacion.nombre,
+      abreviaturaTipoPresentacion: tiposPresentacion.abreviatura,
+      unidadMedida: unidadesMedida.nombre,
+      abreviaturaUnidadMedida: unidadesMedida.abreviatura,
+    })
+    .from(productos)
+    .leftJoin(categorias, eq(categorias.id, productos.categoriaId))
+    .leftJoin(laboratorios, eq(laboratorios.id, productos.laboratorioId))
+    .innerJoin(
+      presentacionesProducto,
+      and(
+        eq(presentacionesProducto.productoId, productos.id),
+        eq(presentacionesProducto.activo, true),
+      ),
+    )
+    .innerJoin(tiposPresentacion, eq(tiposPresentacion.id, presentacionesProducto.tipoPresentacionId))
+    .innerJoin(unidadesMedida, eq(unidadesMedida.id, presentacionesProducto.unidadMedidaId))
+    .where(and(eq(productos.id, productoId), eq(productos.activo, true)))
+    .orderBy(asc(tiposPresentacion.nombre), asc(unidadesMedida.nombre))
+
+  const idsPresentaciones = [...new Set(filas.map((fila) => fila.presentacionId).filter((id): id is string => !!id))]
+  const idsProductos = [...new Set(filas.map((fila) => fila.productoId))]
+  const stockPorPresentacion = new Map<string, number>()
+  if (idsPresentaciones.length > 0) {
+    const filasStock = await baseDatos
+      .select({
+        presentacionId: inventarios.presentacionId,
+        stock: sql<number>`coalesce(sum(${inventarios.cantidad}), 0)`,
+      })
+      .from(inventarios)
+      .where(and(inArray(inventarios.presentacionId, idsPresentaciones), eq(inventarios.activo, true)))
+      .groupBy(inventarios.presentacionId)
+    for (const fila of filasStock) {
+      stockPorPresentacion.set(fila.presentacionId, Number(fila.stock ?? 0))
+    }
+  }
+
+  const componentesPorProducto = await obtenerComponentesPorProducto(idsProductos)
+  return agruparProductos(filas, stockPorPresentacion, componentesPorProducto).flatMap((producto) => producto.presentaciones)
+}
+
+export async function obtenerPrecio(presentacionId: string): Promise<{
+  presentacionId: string
+  productoId: string
+  precioVenta: number
+  esServicio: boolean
+  productoActivo: boolean
+  presentacionActiva: boolean
+}> {
+  if (typeof presentacionId !== 'string' || presentacionId.trim() === '') {
+    throw new Error('La presentaciÃ³n es obligatoria.')
+  }
+
+  const [fila] = await baseDatos
+    .select({
+      presentacionId: presentacionesProducto.id,
+      productoId: productos.id,
+      precioVenta: presentacionesProducto.precioVenta,
+      esServicio: productos.esServicio,
+      productoActivo: productos.activo,
+      presentacionActiva: presentacionesProducto.activo,
+    })
+    .from(presentacionesProducto)
+    .innerJoin(productos, eq(productos.id, presentacionesProducto.productoId))
+    .where(eq(presentacionesProducto.id, presentacionId))
+    .limit(1)
+
+  if (!fila) {
+    throw new Error('La presentaciÃ³n no existe.')
+  }
+
+  return fila
+}
+

@@ -1,6 +1,6 @@
 # SPEC 06 — Ventas y comprobantes
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 05
 > **Fecha:** 2026-12-11
 > **Objetivo:** Consultar ventas, ver detalle, imprimir recibo, reimprimir y anular con reposición, con trazabilidad.
