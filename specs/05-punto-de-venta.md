@@ -1,6 +1,6 @@
 # SPEC 05 — Punto de venta (POS) y cobro
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 03, SPEC 04
 > **Fecha:** 2026-12-11
 > **Objetivo:** Registrar ventas desde el punto de venta, cobrar por varios métodos, descontar inventario FEFO y permitir anular con reposición.
