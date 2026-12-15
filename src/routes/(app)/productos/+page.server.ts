@@ -1,11 +1,15 @@
 import { fail } from '@sveltejs/kit'
 import { listar } from '#lib/server/catalogos.js'
+import { listarInventario } from '#lib/server/inventario.js'
+import { obtenerPresentaciones } from '#lib/server/presentaciones.js'
 import {
-  actualizarProducto,
+  actualizarProductoCompleto,
   alternarActivo,
   buscarProductos,
-  crearProducto,
+  crearProductoCompleto,
+  listarComponentesSeleccionados,
   listarProductos,
+  obtenerProducto,
 } from '#lib/server/productos.js'
 import {
   puedeModificar,
@@ -13,9 +17,10 @@ import {
 } from '#lib/server/permisos.js'
 import { leerTexto } from '#lib/validacion/campos.js'
 import {
-  validarProducto,
-  type DatosProducto,
-} from '#lib/validacion/producto.js'
+  aDatosProductoCompleto,
+  hayErroresProductoCompleto,
+  validarProductoCompleto,
+} from '#lib/validacion/producto-completo.js'
 import type { Actions, PageServerLoad } from './$types'
 
 const POR_PAGINA = 20
@@ -23,19 +28,6 @@ const MENSAJE_ERROR_GENERICO = 'Ocurrió un error inesperado. Intenta de nuevo.'
 
 function mensajeDeError(error: unknown): string {
   return error instanceof Error ? error.message : MENSAJE_ERROR_GENERICO
-}
-
-function valoresDelFormulario(datos: DatosProducto) {
-  return {
-    nombre: datos.nombre,
-    descripcion: datos.descripcion,
-    codigo: datos.codigo,
-    categoriaId: datos.categoriaId,
-    laboratorioId: datos.laboratorioId,
-    requiereReceta: datos.requiereReceta,
-    controlEspecial: datos.controlEspecial,
-    esServicio: datos.esServicio,
-  }
 }
 
 function leerBooleanParam(url: URL, param: string): boolean | undefined {
@@ -73,10 +65,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const busquedaPos = url.searchParams.get('qpos')?.trim() ?? ''
   const resultadosBusqueda = await buscarProductos(busquedaPos)
 
-  const [categorias, laboratorios] = await Promise.all([
-    listar('categorias'),
-    listar('laboratorios'),
-  ])
+  const [categorias, laboratorios, tiposPresentacion, unidadesMedida, componentes] =
+    await Promise.all([
+      listar('categorias'),
+      listar('laboratorios'),
+      listar('tipos-presentacion'),
+      listar('unidades-medida'),
+      listar('componentes'),
+    ])
 
   return {
     ...resultado,
@@ -92,39 +88,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     laboratorioId,
     categorias: categorias.filas,
     laboratorios: laboratorios.filas,
+    tiposPresentacion: tiposPresentacion.filas,
+    unidadesMedida: unidadesMedida.filas,
+    componentes: componentes.filas,
     puedeModificar: puedeModificar(locals.usuario),
   }
 }
 
 export const actions = {
-  crear: async ({ request, locals }) => {
-    requerirPuedeModificar(locals.usuario)
-
-    const formData = await request.formData()
-    const { datos, errores } = validarProducto(formData)
-
-    if (Object.keys(errores).length > 0) {
-      return fail(400, {
-        errores,
-        ...valoresDelFormulario(datos),
-        crearAbierto: true,
-      })
-    }
-
-    try {
-      await crearProducto(datos)
-    } catch (error) {
-      return fail(400, {
-        error: mensajeDeError(error),
-        ...valoresDelFormulario(datos),
-        crearAbierto: true,
-      })
-    }
-
-    return { exito: 'Producto creado correctamente.' }
-  },
-
-  actualizar: async ({ request, locals }) => {
+  prepararEdicion: async ({ request, locals }) => {
     requerirPuedeModificar(locals.usuario)
 
     const formData = await request.formData()
@@ -134,25 +106,70 @@ export const actions = {
       return fail(400, { error: 'Falta el identificador del producto.' })
     }
 
-    const { datos, errores } = validarProducto(formData)
+    try {
+      const [producto, presentaciones, inventario, componentes] = await Promise.all([
+        obtenerProducto(id),
+        obtenerPresentaciones(id),
+        listarInventario({ productoId: id, activo: true, porPagina: 100 }),
+        listarComponentesSeleccionados(id),
+      ])
 
-    if (Object.keys(errores).length > 0) {
-      return fail(400, {
-        errores,
-        id,
-        ...valoresDelFormulario(datos),
-        actualizarAbierto: true,
-      })
+      return {
+        editarAbierto: true,
+        productoEnEdicion: producto,
+        presentacionesEnEdicion: presentaciones,
+        inventariosEnEdicion: inventario.filas,
+        componentesEnEdicion: componentes.map((componente) => componente.id),
+      }
+    } catch (error) {
+      return fail(400, { error: mensajeDeError(error) })
+    }
+  },
+
+  crearCompleto: async ({ request, locals }) => {
+    requerirPuedeModificar(locals.usuario)
+
+    const formData = await request.formData()
+    const { datos, errores } = validarProductoCompleto(formData)
+
+    if (hayErroresProductoCompleto(errores)) {
+      return fail(400, { erroresCompleto: errores, crearCompletoAbierto: true })
     }
 
     try {
-      await actualizarProducto(id, datos)
+      await crearProductoCompleto(aDatosProductoCompleto(datos))
     } catch (error) {
       return fail(400, {
         error: mensajeDeError(error),
-        id,
-        ...valoresDelFormulario(datos),
-        actualizarAbierto: true,
+        crearCompletoAbierto: true,
+      })
+    }
+
+    return { exito: 'Producto creado correctamente con sus presentaciones y lotes.' }
+  },
+
+  actualizarCompleto: async ({ request, locals }) => {
+    requerirPuedeModificar(locals.usuario)
+
+    const formData = await request.formData()
+    const id = leerTexto(formData, 'id')
+
+    if (id === '') {
+      return fail(400, { error: 'Falta el identificador del producto.' })
+    }
+
+    const { datos, errores } = validarProductoCompleto(formData)
+
+    if (hayErroresProductoCompleto(errores)) {
+      return fail(400, { erroresCompleto: errores, actualizarCompletoAbierto: true })
+    }
+
+    try {
+      await actualizarProductoCompleto(id, aDatosProductoCompleto(datos))
+    } catch (error) {
+      return fail(400, {
+        error: mensajeDeError(error),
+        actualizarCompletoAbierto: true,
       })
     }
 

@@ -7,6 +7,7 @@ import Package from 'lucide-svelte/icons/package'
 import Receipt from 'lucide-svelte/icons/receipt'
 import Settings from 'lucide-svelte/icons/settings'
 import ShoppingCart from 'lucide-svelte/icons/shopping-cart'
+import TriangleAlert from 'lucide-svelte/icons/triangle-alert'
 import Users from 'lucide-svelte/icons/users'
 
 export type RolUsuario = NonNullable<App.Locals['usuario']>['rol']
@@ -52,8 +53,16 @@ export const navegacion: SeccionNavegacion[] = [
     titulo: 'Inventario',
     href: '/inventario',
     icono: Boxes,
-    roles: ['ADMIN', 'FARMACEUTICO'],
-    proximamente: true,
+    roles: [...todosLosRoles],
+    proximamente: false,
+  },
+  {
+    id: 'alertas',
+    titulo: 'Alertas',
+    href: '/inventario/alertas',
+    icono: TriangleAlert,
+    roles: [...todosLosRoles],
+    proximamente: false,
   },
   {
     id: 'catalogos',

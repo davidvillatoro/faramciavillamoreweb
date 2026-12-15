@@ -1,5 +1,6 @@
 <script lang="ts">
   import { enhance } from '$app/forms'
+  import { tick } from 'svelte'
   import Pencil from 'lucide-svelte/icons/pencil'
   import Plus from 'lucide-svelte/icons/plus'
   import Power from 'lucide-svelte/icons/power'
@@ -9,24 +10,30 @@
   import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
   import FormularioModal from '#lib/components/FormularioModal.svelte'
-  import ProductoForm from '#lib/components/ProductoForm.svelte'
+  import ProductoCompletoForm from '#lib/components/ProductoCompletoForm.svelte'
+  import { mapearPresentacionesEstado } from '#lib/presentaciones-estado.js'
   import { mostrarToast } from '#lib/toast.svelte.js'
-  import type { DatosProducto } from '#lib/validacion/producto.js'
   import type { PageProps } from './$types'
 
   let { data, form }: PageProps = $props()
 
   type ProductoFila = (typeof data.filas)[number]
 
-  const datosVacios: DatosProducto = {
-    nombre: '',
-    descripcion: '',
-    codigo: '',
-    requiereReceta: false,
-    controlEspecial: false,
-    esServicio: false,
-    categoriaId: '',
-    laboratorioId: '',
+  type EdicionCargada = {
+    producto: {
+      id: string
+      nombre: string
+      descripcion: string | null
+      codigo: string | null
+      categoriaId: string | null
+      laboratorioId: string | null
+      requiereReceta: boolean
+      controlEspecial: boolean
+      esServicio: boolean
+    }
+    presentaciones: Parameters<typeof mapearPresentacionesEstado>[0]
+    inventarios: Parameters<typeof mapearPresentacionesEstado>[1]
+    componentes: string[]
   }
 
   function enlacePagina(pagina: number): string {
@@ -50,10 +57,9 @@
   let modalCrearAbierto = $state(false)
   let modalEditarAbierto = $state(false)
   let modalConfirmarAbierto = $state(false)
-  let productoEditando = $state<ProductoFila | null>(null)
   let productoAlternar = $state<ProductoFila | null>(null)
-  let datosCrear = $state<DatosProducto>({ ...datosVacios })
-  let datosEditar = $state<DatosProducto>({ ...datosVacios })
+  let idEditar = $state('')
+  let edicionCargada = $state<EdicionCargada | null>(null)
   let procesandoCrear = $state(false)
   let procesandoEditar = $state(false)
   let procesandoAlternar = $state(false)
@@ -61,10 +67,14 @@
 
   let errorGeneral = $derived(form && 'error' in form ? form.error : undefined)
   let erroresCrear = $derived(
-    form && 'crearAbierto' in form && 'errores' in form ? form.errores : undefined,
+    form && 'crearCompletoAbierto' in form && 'erroresCompleto' in form
+      ? form.erroresCompleto
+      : undefined,
   )
   let erroresEditar = $derived(
-    form && 'actualizarAbierto' in form && 'errores' in form ? form.errores : undefined,
+    form && 'actualizarCompletoAbierto' in form && 'erroresCompleto' in form
+      ? form.erroresCompleto
+      : undefined,
   )
 
   $effect(() => {
@@ -76,34 +86,26 @@
   })
 
   $effect(() => {
-    if (form && 'crearAbierto' in form && form.crearAbierto) {
+    if (form && 'crearCompletoAbierto' in form && form.crearCompletoAbierto) {
       modalCrearAbierto = true
-      datosCrear = {
-        nombre: form.nombre ?? '',
-        descripcion: form.descripcion ?? '',
-        codigo: form.codigo ?? '',
-        requiereReceta: form.requiereReceta ?? false,
-        controlEspecial: form.controlEspecial ?? false,
-        esServicio: form.esServicio ?? false,
-        categoriaId: form.categoriaId ?? '',
-        laboratorioId: form.laboratorioId ?? '',
-      }
     }
   })
 
   $effect(() => {
-    if (form && 'actualizarAbierto' in form && form.actualizarAbierto) {
+    if (form && 'actualizarCompletoAbierto' in form && form.actualizarCompletoAbierto) {
       modalEditarAbierto = true
-      datosEditar = {
-        nombre: form.nombre ?? '',
-        descripcion: form.descripcion ?? '',
-        codigo: form.codigo ?? '',
-        requiereReceta: form.requiereReceta ?? false,
-        controlEspecial: form.controlEspecial ?? false,
-        esServicio: form.esServicio ?? false,
-        categoriaId: form.categoriaId ?? '',
-        laboratorioId: form.laboratorioId ?? '',
+    }
+  })
+
+  $effect(() => {
+    if (form && 'editarAbierto' in form && form.editarAbierto && 'productoEnEdicion' in form) {
+      edicionCargada = {
+        producto: form.productoEnEdicion,
+        presentaciones: form.presentacionesEnEdicion ?? [],
+        inventarios: form.inventariosEnEdicion ?? [],
+        componentes: form.componentesEnEdicion ?? [],
       }
+      modalEditarAbierto = true
     }
   })
 
@@ -116,10 +118,8 @@
       modalCrearAbierto = false
       modalEditarAbierto = false
       modalConfirmarAbierto = false
-      productoEditando = null
       productoAlternar = null
-      datosCrear = { ...datosVacios }
-      datosEditar = { ...datosVacios }
+      edicionCargada = null
     }
   })
 
@@ -148,23 +148,14 @@
   }
 
   function abrirCrear(): void {
-    datosCrear = { ...datosVacios }
     modalCrearAbierto = true
   }
 
-  function abrirEditar(producto: ProductoFila): void {
-    productoEditando = producto
-    datosEditar = {
-      nombre: producto.nombre,
-      descripcion: producto.descripcion ?? '',
-      codigo: producto.codigo ?? '',
-      requiereReceta: producto.requiereReceta,
-      controlEspecial: producto.controlEspecial,
-      esServicio: producto.esServicio,
-      categoriaId: producto.categoriaId ?? '',
-      laboratorioId: producto.laboratorioId ?? '',
-    }
-    modalEditarAbierto = true
+  async function abrirEditar(producto: ProductoFila): Promise<void> {
+    idEditar = producto.id
+    await tick()
+    const formulario = document.getElementById('form-preparar-edicion') as HTMLFormElement | null
+    formulario?.requestSubmit()
   }
 
   function abrirAlternar(producto: ProductoFila): void {
@@ -364,7 +355,7 @@
 
 <form
   method="POST"
-  action="?/crear"
+  action="?/crearCompleto"
   use:enhance={() => {
     procesandoCrear = true
     return async ({ update }) => {
@@ -375,14 +366,18 @@
 >
   <FormularioModal
     bind:abrir={modalCrearAbierto}
-    titulo="Nuevo producto"
-    descripcion="Completa los datos del producto."
+    ancho="amplio"
+    titulo="Nuevo producto completo"
+    descripcion="Producto, presentaciones y lotes en un solo paso."
   >
-    <ProductoForm
-      datos={datosCrear}
+    <ProductoCompletoForm
       errores={erroresCrear}
+      error={errorGeneral}
       categorias={data.categorias}
       laboratorios={data.laboratorios}
+      tipos={data.tiposPresentacion}
+      unidades={data.unidadesMedida}
+      componentes={data.componentes}
     />
 
     {#snippet pie()}
@@ -399,15 +394,19 @@
         disabled={procesandoCrear}
         class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {procesandoCrear ? 'Guardando…' : 'Guardar'}
+        {procesandoCrear ? 'Guardando…' : 'Guardar producto completo'}
       </button>
     {/snippet}
   </FormularioModal>
 </form>
 
+<form id="form-preparar-edicion" method="POST" action="?/prepararEdicion" use:enhance>
+  <input type="hidden" name="id" value={idEditar} />
+</form>
+
 <form
   method="POST"
-  action="?/actualizar"
+  action="?/actualizarCompleto"
   use:enhance={() => {
     procesandoEditar = true
     return async ({ update }) => {
@@ -416,18 +415,31 @@
     }
   }}
 >
-  <input type="hidden" name="id" value={productoEditando?.id ?? ''} />
+  <input type="hidden" name="id" value={edicionCargada?.producto.id ?? ''} />
   <FormularioModal
     bind:abrir={modalEditarAbierto}
+    ancho="amplio"
     titulo="Editar producto"
-    descripcion="Actualiza los datos del producto."
+    descripcion="Producto, presentaciones, lotes y componentes en un solo paso."
   >
-    <ProductoForm
-      datos={datosEditar}
-      errores={erroresEditar}
-      categorias={data.categorias}
-      laboratorios={data.laboratorios}
-    />
+    {#if edicionCargada}
+      <ProductoCompletoForm
+        modo="editar"
+        errores={erroresEditar}
+        error={errorGeneral}
+        categorias={data.categorias}
+        laboratorios={data.laboratorios}
+        tipos={data.tiposPresentacion}
+        unidades={data.unidadesMedida}
+        componentes={data.componentes}
+        productoInicial={edicionCargada.producto}
+        presentacionesIniciales={mapearPresentacionesEstado(
+          edicionCargada.presentaciones,
+          edicionCargada.inventarios,
+        )}
+        componentesIniciales={edicionCargada.componentes}
+      />
+    {/if}
 
     {#snippet pie()}
       <button

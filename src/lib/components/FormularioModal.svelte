@@ -6,17 +6,27 @@
     abrir = $bindable(false),
     titulo,
     descripcion = '',
+    ancho = 'normal',
     pie,
     children,
   }: {
     abrir?: boolean
     titulo: string
     descripcion?: string
+    ancho?: 'normal' | 'amplio' | 'extra'
     pie?: Snippet
     children?: Snippet
   } = $props()
 
   let idTitulo = $state(`titulo-modal-${crypto.randomUUID()}`)
+
+  const clasesAncho: Record<'normal' | 'amplio' | 'extra', string> = {
+    normal: 'max-w-lg',
+    amplio: 'max-w-4xl',
+    extra: 'max-w-6xl',
+  }
+
+  let claseAncho = $derived(clasesAncho[ancho] ?? clasesAncho.normal)
 
   function cerrar(): void {
     abrir = false
@@ -48,7 +58,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby={idTitulo}
-      class="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:zoom-in-95"
+      class="relative flex max-h-[90vh] w-full {claseAncho} flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:zoom-in-95"
     >
       <div class="flex items-start justify-between gap-4 border-b px-6 py-4">
         <div class="min-w-0">

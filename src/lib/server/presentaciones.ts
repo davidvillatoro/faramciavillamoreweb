@@ -11,6 +11,8 @@ import { baseDatos } from './db.js'
 
 export type Presentacion = InferSelectModel<typeof presentacionesProducto>
 
+export type EjecutorConsulta = Pick<typeof baseDatos, 'select'>
+
 export type DatosPresentacion = {
   productoId: string
   tipoPresentacionId: string
@@ -23,8 +25,11 @@ export type DatosPresentacion = {
   activo?: boolean
 }
 
-async function verificarProductoExiste(id: string): Promise<void> {
-  const [fila] = await baseDatos
+export async function verificarProductoExiste(
+  ejecutor: EjecutorConsulta,
+  id: string,
+): Promise<void> {
+  const [fila] = await ejecutor
     .select({ id: productos.id })
     .from(productos)
     .where(eq(productos.id, id))
@@ -35,8 +40,11 @@ async function verificarProductoExiste(id: string): Promise<void> {
   }
 }
 
-async function verificarTipoPresentacionActiva(id: string): Promise<void> {
-  const [fila] = await baseDatos
+export async function verificarTipoPresentacionActiva(
+  ejecutor: EjecutorConsulta,
+  id: string,
+): Promise<void> {
+  const [fila] = await ejecutor
     .select({ id: tiposPresentacion.id })
     .from(tiposPresentacion)
     .where(and(eq(tiposPresentacion.id, id), eq(tiposPresentacion.activo, true)))
@@ -47,8 +55,11 @@ async function verificarTipoPresentacionActiva(id: string): Promise<void> {
   }
 }
 
-async function verificarUnidadMedidaActiva(id: string): Promise<void> {
-  const [fila] = await baseDatos
+export async function verificarUnidadMedidaActiva(
+  ejecutor: EjecutorConsulta,
+  id: string,
+): Promise<void> {
+  const [fila] = await ejecutor
     .select({ id: unidadesMedida.id })
     .from(unidadesMedida)
     .where(and(eq(unidadesMedida.id, id), eq(unidadesMedida.activo, true)))
@@ -59,11 +70,12 @@ async function verificarUnidadMedidaActiva(id: string): Promise<void> {
   }
 }
 
-async function verificarCodigoBarrasDuplicado(
+export async function verificarCodigoBarrasDuplicado(
+  ejecutor: EjecutorConsulta,
   codigo: string,
   idExcluido?: string,
 ): Promise<void> {
-  const [existente] = await baseDatos
+  const [existente] = await ejecutor
     .select({ id: presentacionesProducto.id })
     .from(presentacionesProducto)
     .where(
@@ -79,7 +91,7 @@ async function verificarCodigoBarrasDuplicado(
   }
 }
 
-function validarDatosComunes(datos: DatosPresentacion, idExcluido?: string): void {
+export function validarDatosComunes(datos: DatosPresentacion, idExcluido?: string): void {
   if (datos.precioVenta <= 0) {
     throw new Error('El precio de venta debe ser mayor que 0.')
   }
@@ -108,11 +120,11 @@ async function validarReferencias(
   idExcluido?: string,
 ): Promise<void> {
   if (datos.codigoBarras !== null) {
-    await verificarCodigoBarrasDuplicado(datos.codigoBarras, idExcluido)
+    await verificarCodigoBarrasDuplicado(baseDatos, datos.codigoBarras, idExcluido)
   }
 
-  await verificarTipoPresentacionActiva(datos.tipoPresentacionId)
-  await verificarUnidadMedidaActiva(datos.unidadMedidaId)
+  await verificarTipoPresentacionActiva(baseDatos, datos.tipoPresentacionId)
+  await verificarUnidadMedidaActiva(baseDatos, datos.unidadMedidaId)
 }
 
 export async function crearPresentacion(
@@ -120,7 +132,7 @@ export async function crearPresentacion(
 ): Promise<Presentacion> {
   validarDatosComunes(datos)
 
-  await verificarProductoExiste(datos.productoId)
+  await verificarProductoExiste(baseDatos, datos.productoId)
   await validarReferencias(datos)
 
   const ahora = new Date()

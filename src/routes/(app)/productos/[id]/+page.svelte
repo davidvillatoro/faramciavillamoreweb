@@ -1,13 +1,16 @@
 <script lang="ts">
   import { enhance } from '$app/forms'
+  import { untrack } from 'svelte'
   import Pencil from 'lucide-svelte/icons/pencil'
   import Power from 'lucide-svelte/icons/power'
   import BadgeEstado from '#lib/components/BadgeEstado.svelte'
-  import ComponentePicker from '#lib/components/ComponentePicker.svelte'
   import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
   import FormularioModal from '#lib/components/FormularioModal.svelte'
   import PresentacionForm from '#lib/components/PresentacionForm.svelte'
+  import ProductoCompletoForm from '#lib/components/ProductoCompletoForm.svelte'
+  import SelectorComponentes from '#lib/components/SelectorComponentes.svelte'
+  import { mapearPresentacionesEstado } from '#lib/presentaciones-estado.js'
   import { mostrarToast } from '#lib/toast.svelte.js'
   import type { DatosPresentacion } from '#lib/validacion/presentaciones.js'
   import type { PageProps } from './$types'
@@ -31,16 +34,25 @@
     }
   }
 
+  let componentesSeleccionados = $state<string[]>(
+    untrack(() => data.componentesSeleccionados.map((componente) => componente.id)),
+  )
   let datosNueva = $state<DatosPresentacion>(datosVacios())
   let datosEditar = $state<DatosPresentacion>(datosVacios())
   let presentacionEditando = $state<PresentacionFila | null>(null)
   let presentacionAlternar = $state<PresentacionFila | null>(null)
   let modalEditarAbierto = $state(false)
   let modalConfirmarAbierto = $state(false)
+  let modalCompletoAbierto = $state(false)
   let procesando = $state(false)
   let procesandoEditar = $state(false)
   let procesandoAlternar = $state(false)
+  let procesandoCompleto = $state(false)
   let formularioAvisado: unknown = null
+
+  let presentacionesParaEdicion = $derived(
+    mapearPresentacionesEstado(data.presentaciones, data.inventarios),
+  )
 
   let erroresNueva = $derived(
     form && 'crearPresentacionAbierto' in form && 'errores' in form
@@ -52,6 +64,10 @@
       ? form.errores
       : undefined,
   )
+  let erroresCompleto = $derived(
+    form && 'erroresCompleto' in form ? form.erroresCompleto : undefined,
+  )
+  let errorGeneral = $derived(form && 'error' in form ? form.error : undefined)
 
   $effect(() => {
     if (form && 'crearPresentacionAbierto' in form && form.crearPresentacionAbierto) {
@@ -91,6 +107,12 @@
   })
 
   $effect(() => {
+    if (form && 'actualizarCompletoAbierto' in form && form.actualizarCompletoAbierto) {
+      modalCompletoAbierto = true
+    }
+  })
+
+  $effect(() => {
     if (form && 'exito' in form && form.exito) {
       if (formularioAvisado !== form) {
         formularioAvisado = form
@@ -99,6 +121,7 @@
       datosNueva = datosVacios()
       modalEditarAbierto = false
       modalConfirmarAbierto = false
+      modalCompletoAbierto = false
       presentacionEditando = null
       presentacionAlternar = null
     }
@@ -166,6 +189,16 @@
         {data.producto.codigo ?? 'Sin código'}
       </p>
     </div>
+    {#if data.puedeModificar}
+      <button
+        type="button"
+        onclick={() => (modalCompletoAbierto = true)}
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+      >
+        <Pencil size={16} strokeWidth={1.8} />
+        Editar producto completo
+      </button>
+    {/if}
   </div>
 
   <section class="rounded-xl border bg-card p-5 text-sm">
@@ -258,11 +291,13 @@
       <h3 class="mb-2 text-base font-semibold">Componentes</h3>
       <form method="POST" action="?/guardarComponentes">
         <input type="hidden" name="productoId" value={data.producto.id} />
-        <ComponentePicker
+        {#each componentesSeleccionados as componenteId (componenteId)}
+          <input type="hidden" name="componenteIds" value={componenteId} />
+        {/each}
+        <SelectorComponentes
           componentes={data.componentes}
-          seleccionados={data.componentesSeleccionados.map(
-            (componente) => componente.id,
-          )}
+          seleccionados={componentesSeleccionados}
+          alCambiar={(ids) => (componentesSeleccionados = ids)}
         />
         <div class="mt-3 flex justify-end">
           <button
@@ -386,4 +421,64 @@
     confirmando={procesandoAlternar}
     tipoBotonConfirmar="submit"
   />
+</form>
+
+<form
+  method="POST"
+  action="?/actualizarCompleto"
+  use:enhance={() => {
+    procesandoCompleto = true
+    return async ({ update }) => {
+      procesandoCompleto = false
+      await update()
+    }
+  }}
+>
+  <FormularioModal
+    bind:abrir={modalCompletoAbierto}
+    ancho="amplio"
+    titulo="Editar producto"
+    descripcion="Producto, presentaciones, lotes y componentes en un solo paso."
+  >
+    <ProductoCompletoForm
+      modo="editar"
+      errores={erroresCompleto}
+      error={errorGeneral}
+      categorias={data.categorias}
+      laboratorios={data.laboratorios}
+      tipos={data.tipos}
+      unidades={data.unidades}
+      componentes={data.componentes}
+      productoInicial={{
+        nombre: data.producto.nombre,
+        descripcion: data.producto.descripcion,
+        codigo: data.producto.codigo,
+        categoriaId: data.producto.categoriaId,
+        laboratorioId: data.producto.laboratorioId,
+        requiereReceta: data.producto.requiereReceta,
+        controlEspecial: data.producto.controlEspecial,
+        esServicio: data.producto.esServicio,
+      }}
+      presentacionesIniciales={presentacionesParaEdicion}
+      componentesIniciales={componentesSeleccionados}
+    />
+
+    {#snippet pie()}
+      <button
+        type="button"
+        disabled={procesandoCompleto}
+        onclick={() => (modalCompletoAbierto = false)}
+        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        disabled={procesandoCompleto}
+        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {procesandoCompleto ? 'Guardando…' : 'Guardar cambios'}
+      </button>
+    {/snippet}
+  </FormularioModal>
 </form>

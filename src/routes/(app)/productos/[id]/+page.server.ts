@@ -1,6 +1,8 @@
 import { fail } from '@sveltejs/kit'
 import { listar } from '#lib/server/catalogos.js'
+import { listarInventario } from '#lib/server/inventario.js'
 import {
+  actualizarProductoCompleto,
   guardarComponentes,
   listarComponentesSeleccionados,
   obtenerProducto,
@@ -14,6 +16,11 @@ import {
 import { puedeModificar, requerirPuedeModificar } from '#lib/server/permisos.js'
 import { leerTexto } from '#lib/validacion/campos.js'
 import { validarPresentacion, type DatosPresentacion } from '#lib/validacion/presentaciones.js'
+import {
+  aDatosProductoCompleto,
+  hayErroresProductoCompleto,
+  validarProductoCompleto,
+} from '#lib/validacion/producto-completo.js'
 import type { Actions, PageServerLoad } from './$types'
 
 const MENSAJE_ERROR_GENERICO = 'Ocurrió un error inesperado. Intenta de nuevo.'
@@ -48,9 +55,16 @@ export const load: PageServerLoad = async ({ params, locals }) => {
       listar('componentes'),
     ])
 
+  const inventario = await listarInventario({
+    productoId: id,
+    activo: true,
+    porPagina: 100,
+  })
+
   return {
     producto: productoDetalle,
     presentaciones: await obtenerPresentaciones(id),
+    inventarios: inventario.filas,
     categorias: categorias.filas,
     laboratorios: laboratorios.filas,
     tipos: tiposPresentacion.filas,
@@ -62,6 +76,28 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 }
 
 export const actions = {
+  actualizarCompleto: async ({ request, locals, params }) => {
+    requerirPuedeModificar(locals.usuario)
+
+    const formData = await request.formData()
+    const { datos, errores } = validarProductoCompleto(formData)
+
+    if (hayErroresProductoCompleto(errores)) {
+      return fail(400, { erroresCompleto: errores, actualizarCompletoAbierto: true })
+    }
+
+    try {
+      await actualizarProductoCompleto(params.id, aDatosProductoCompleto(datos))
+    } catch (error) {
+      return fail(400, {
+        error: mensajeDeError(error),
+        actualizarCompletoAbierto: true,
+      })
+    }
+
+    return { exito: 'Producto actualizado correctamente.' }
+  },
+
   crearPresentacion: async ({ request, locals }) => {
     requerirPuedeModificar(locals.usuario)
 

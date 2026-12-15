@@ -15,12 +15,24 @@ import {
 import {
   categorias,
   componentes,
+  inventarios,
   laboratorios,
+  lotes,
   productos,
   productosComponentes,
   presentacionesProducto,
 } from '../../schema.js'
 import { baseDatos } from './db.js'
+import {
+  sincronizarCantidadesLote,
+  type Transaccion,
+} from './inventario.js'
+import {
+  verificarCodigoBarrasDuplicado,
+  verificarTipoPresentacionActiva,
+  verificarUnidadMedidaActiva,
+  type EjecutorConsulta,
+} from './presentaciones.js'
 
 export type Producto = InferSelectModel<typeof productos>
 export type Presentacion = InferSelectModel<typeof presentacionesProducto>
@@ -85,8 +97,11 @@ function escaparPatronBusqueda(termino: string): string {
   return `%${termino.replace(/[\\%_]/g, (caracter) => `\\${caracter}`)}%`
 }
 
-async function verificarCategoriaActiva(id: string): Promise<void> {
-  const [fila] = await baseDatos
+async function verificarCategoriaActiva(
+  ejecutor: EjecutorConsulta,
+  id: string,
+): Promise<void> {
+  const [fila] = await ejecutor
     .select()
     .from(categorias)
     .where(eq(categorias.id, id))
@@ -97,8 +112,11 @@ async function verificarCategoriaActiva(id: string): Promise<void> {
   }
 }
 
-async function verificarLaboratorioActivo(id: string): Promise<void> {
-  const [fila] = await baseDatos
+async function verificarLaboratorioActivo(
+  ejecutor: EjecutorConsulta,
+  id: string,
+): Promise<void> {
+  const [fila] = await ejecutor
     .select()
     .from(laboratorios)
     .where(eq(laboratorios.id, id))
@@ -110,10 +128,11 @@ async function verificarLaboratorioActivo(id: string): Promise<void> {
 }
 
 async function verificarCodigoDuplicado(
+  ejecutor: EjecutorConsulta,
   codigo: string,
   idExcluido?: string,
 ): Promise<void> {
-  const [existente] = await baseDatos
+  const [existente] = await ejecutor
     .select({ id: productos.id })
     .from(productos)
     .where(
@@ -344,19 +363,19 @@ export async function crearProducto(datos: DatosProducto): Promise<Producto> {
     if (codigo.length > MAXIMO_LONGITUD_CODIGO) {
       throw new Error('El código debe tener máximo 50 caracteres.')
     }
-    await verificarCodigoDuplicado(codigo)
+    await verificarCodigoDuplicado(baseDatos, codigo)
   }
 
   const categoriaId = normalizarTextoOpcional(datos.categoriaId)
 
   if (categoriaId !== null) {
-    await verificarCategoriaActiva(categoriaId)
+    await verificarCategoriaActiva(baseDatos, categoriaId)
   }
 
   const laboratorioId = normalizarTextoOpcional(datos.laboratorioId)
 
   if (laboratorioId !== null) {
-    await verificarLaboratorioActivo(laboratorioId)
+    await verificarLaboratorioActivo(baseDatos, laboratorioId)
   }
 
   const ahora = new Date()
@@ -409,19 +428,19 @@ export async function actualizarProducto(
     if (codigo.length > MAXIMO_LONGITUD_CODIGO) {
       throw new Error('El código debe tener máximo 50 caracteres.')
     }
-    await verificarCodigoDuplicado(codigo, id)
+    await verificarCodigoDuplicado(baseDatos, codigo, id)
   }
 
   const categoriaId = normalizarTextoOpcional(datos.categoriaId)
 
   if (categoriaId !== null) {
-    await verificarCategoriaActiva(categoriaId)
+    await verificarCategoriaActiva(baseDatos, categoriaId)
   }
 
   const laboratorioId = normalizarTextoOpcional(datos.laboratorioId)
 
   if (laboratorioId !== null) {
-    await verificarLaboratorioActivo(laboratorioId)
+    await verificarLaboratorioActivo(baseDatos, laboratorioId)
   }
 
   const [fila] = await baseDatos
@@ -595,4 +614,504 @@ export async function buscarProductos(
     )
     .orderBy(asc(productos.nombre), asc(presentacionesProducto.id))
     .limit(limite)
+}
+
+export type DatosLoteNuevo = {
+  numero: string
+  fechaVencimiento: Date
+  cantidad: number
+  precioCostoUnitario: number | null
+  ubicacion: string | null
+  ordenFefo: number
+}
+
+export type DatosPresentacionCompleta = {
+  id?: string | null
+  activo?: boolean
+  tipoPresentacionId: string
+  unidadMedidaId: string
+  precioVenta: number
+  precioCosto: number | null
+  margenPorcentaje: number | null
+  codigoBarras: string | null
+  stockMinimo: number
+  lotesNuevos: DatosLoteNuevo[]
+}
+
+export type DatosProductoCompleto = {
+  nombre: string
+  descripcion?: string | null
+  codigo?: string | null
+  requiereReceta: boolean
+  controlEspecial: boolean
+  esServicio: boolean
+  categoriaId?: string | null
+  laboratorioId?: string | null
+  componenteIds?: string[]
+  presentaciones: DatosPresentacionCompleta[]
+}
+
+function validarPresentacionCompleta(datos: DatosPresentacionCompleta): void {
+  if (typeof datos.tipoPresentacionId !== 'string' || datos.tipoPresentacionId.trim() === '') {
+    throw new Error('El tipo de presentación es obligatorio.')
+  }
+
+  if (typeof datos.unidadMedidaId !== 'string' || datos.unidadMedidaId.trim() === '') {
+    throw new Error('La unidad de medida es obligatoria.')
+  }
+
+  if (!Number.isFinite(datos.precioVenta) || datos.precioVenta <= 0) {
+    throw new Error('El precio de venta debe ser mayor que 0.')
+  }
+
+  if (datos.precioCosto !== null && (!Number.isFinite(datos.precioCosto) || datos.precioCosto < 0)) {
+    throw new Error('El precio de costo debe ser mayor o igual a 0.')
+  }
+
+  if (
+    datos.margenPorcentaje !== null &&
+    (!Number.isFinite(datos.margenPorcentaje) || datos.margenPorcentaje < -100)
+  ) {
+    throw new Error('El margen porcentual debe ser mayor o igual a -100.')
+  }
+
+  if (!Number.isInteger(datos.stockMinimo) || datos.stockMinimo < 0) {
+    throw new Error('El stock mínimo debe ser un entero mayor o igual a 0.')
+  }
+
+  if (datos.codigoBarras !== null && datos.codigoBarras.length > 50) {
+    throw new Error('El código de barras debe tener máximo 50 caracteres.')
+  }
+}
+
+function validarLoteNuevo(datos: DatosLoteNuevo, fechaRecepcion: Date): void {
+  if (typeof datos.numero !== 'string' || datos.numero.trim() === '') {
+    throw new Error('El número de lote es obligatorio.')
+  }
+
+  if (!(datos.fechaVencimiento instanceof Date) || Number.isNaN(datos.fechaVencimiento.getTime())) {
+    throw new Error('La fecha de vencimiento no es válida.')
+  }
+
+  if (datos.fechaVencimiento <= fechaRecepcion) {
+    throw new Error('La fecha de vencimiento debe ser posterior a la fecha de recepción.')
+  }
+
+  if (!Number.isInteger(datos.cantidad) || datos.cantidad <= 0) {
+    throw new Error('La cantidad del lote debe ser un entero mayor que 0.')
+  }
+
+  if (
+    datos.precioCostoUnitario !== null &&
+    (!Number.isFinite(datos.precioCostoUnitario) || datos.precioCostoUnitario < 0)
+  ) {
+    throw new Error('El costo unitario debe ser mayor o igual a 0.')
+  }
+
+  if (!Number.isInteger(datos.ordenFefo) || datos.ordenFefo < 0) {
+    throw new Error('El orden FEFO debe ser un entero mayor o igual a 0.')
+  }
+}
+
+export async function crearProductoCompleto(
+  datos: DatosProductoCompleto,
+): Promise<Producto> {
+  if (typeof datos.nombre !== 'string' || datos.nombre.trim() === '') {
+    throw new Error('El nombre es obligatorio.')
+  }
+
+  const codigo = normalizarTextoOpcional(datos.codigo)
+
+  if (codigo !== null && codigo.length > MAXIMO_LONGITUD_CODIGO) {
+    throw new Error('El código debe tener máximo 50 caracteres.')
+  }
+
+  const categoriaId = normalizarTextoOpcional(datos.categoriaId)
+  const laboratorioId = normalizarTextoOpcional(datos.laboratorioId)
+  const presentaciones = datos.presentaciones ?? []
+  const ahora = new Date()
+
+  return baseDatos.transaction(async (tx) => {
+    if (categoriaId !== null) {
+      await verificarCategoriaActiva(tx, categoriaId)
+    }
+
+    if (laboratorioId !== null) {
+      await verificarLaboratorioActivo(tx, laboratorioId)
+    }
+
+    if (codigo !== null) {
+      await verificarCodigoDuplicado(tx, codigo)
+    }
+
+    const [producto] = await tx
+      .insert(productos)
+      .values({
+        id: randomUUID(),
+        nombre: datos.nombre.trim(),
+        descripcion: normalizarTextoOpcional(datos.descripcion),
+        codigo,
+        requiereReceta: datos.requiereReceta,
+        controlEspecial: datos.controlEspecial,
+        esServicio: datos.esServicio,
+        activo: true,
+        categoriaId,
+        laboratorioId,
+        createdAt: ahora,
+        updatedAt: ahora,
+      })
+      .returning()
+
+    if (!producto) {
+      throw new Error('No se pudo crear el producto.')
+    }
+
+    const codigosBarras = new Set<string>()
+
+    for (const presentacion of presentaciones) {
+      validarPresentacionCompleta(presentacion)
+
+      const codigoBarras = normalizarTextoOpcional(presentacion.codigoBarras)
+
+      if (codigoBarras !== null) {
+        if (codigosBarras.has(codigoBarras)) {
+          throw new Error('El código de barras está repetido entre presentaciones.')
+        }
+
+        codigosBarras.add(codigoBarras)
+        await verificarCodigoBarrasDuplicado(tx, codigoBarras)
+      }
+
+      await verificarTipoPresentacionActiva(tx, presentacion.tipoPresentacionId)
+      await verificarUnidadMedidaActiva(tx, presentacion.unidadMedidaId)
+
+      const [fila] = await tx
+        .insert(presentacionesProducto)
+        .values({
+          id: randomUUID(),
+          productoId: producto.id,
+          tipoPresentacionId: presentacion.tipoPresentacionId,
+          unidadMedidaId: presentacion.unidadMedidaId,
+          precioVenta: presentacion.precioVenta,
+          precioCosto: presentacion.precioCosto,
+          codigoBarras,
+          margenPorcentaje: presentacion.margenPorcentaje,
+          stockMinimo: presentacion.stockMinimo,
+          activo: presentacion.activo ?? true,
+          createdAt: ahora,
+          updatedAt: ahora,
+        })
+        .returning()
+
+      if (!fila) {
+        throw new Error('No se pudo crear la presentación.')
+      }
+
+      if (producto.esServicio && presentacion.lotesNuevos.length > 0) {
+        throw new Error('Los productos de servicio no admiten lotes ni inventario.')
+      }
+
+      for (const loteNuevo of presentacion.lotesNuevos) {
+        validarLoteNuevo(loteNuevo, ahora)
+
+        const [lote] = await tx
+          .insert(lotes)
+          .values({
+            id: randomUUID(),
+            numero: loteNuevo.numero.trim(),
+            productoId: producto.id,
+            fechaRecepcion: ahora,
+            fechaVencimiento: loteNuevo.fechaVencimiento,
+            cantidad: loteNuevo.cantidad,
+            cantidadDisponible: 0,
+            precioCostoUnitario: loteNuevo.precioCostoUnitario,
+            estado: 'DISPONIBLE',
+            activo: true,
+            createdAt: ahora,
+            updatedAt: ahora,
+          })
+          .returning()
+
+        if (!lote) {
+          throw new Error('No se pudo crear el lote.')
+        }
+
+        await tx.insert(inventarios).values({
+          id: randomUUID(),
+          presentacionId: fila.id,
+          loteId: lote.id,
+          cantidad: loteNuevo.cantidad,
+          stockMinimo: presentacion.stockMinimo,
+          precioCosto: loteNuevo.precioCostoUnitario ?? presentacion.precioCosto,
+          ubicacion: loteNuevo.ubicacion,
+          ordenFefo: loteNuevo.ordenFefo,
+          activo: true,
+          createdAt: ahora,
+          updatedAt: ahora,
+        })
+
+        await sincronizarCantidadesLote(tx, lote.id)
+      }
+    }
+
+    await guardarComponentesEnTx(tx, producto.id, datos.componenteIds ?? [], ahora)
+
+    return producto
+  })
+}
+
+async function guardarComponentesEnTx(
+  tx: Transaccion,
+  productoId: string,
+  componenteIdsEntrada: string[],
+  ahora: Date,
+): Promise<void> {
+  const componenteIds = [
+    ...new Set(
+      componenteIdsEntrada.map((id) => id.trim()).filter((id) => id !== ''),
+    ),
+  ]
+
+  if (componenteIds.length === 0) {
+    return
+  }
+
+  const componentesActivos = await tx
+    .select({ id: componentes.id })
+    .from(componentes)
+    .where(
+      and(inArray(componentes.id, componenteIds), eq(componentes.activo, true)),
+    )
+
+  if (componentesActivos.length !== componenteIds.length) {
+    throw new Error('Algún componente no existe o no está activo.')
+  }
+
+  await tx.insert(productosComponentes).values(
+    componenteIds.map((componenteId) => ({
+      productoId,
+      componenteId,
+      createdAt: ahora,
+    })),
+  )
+}
+
+export async function actualizarProductoCompleto(
+  id: string,
+  datos: DatosProductoCompleto,
+): Promise<Producto> {
+  if (typeof datos.nombre !== 'string' || datos.nombre.trim() === '') {
+    throw new Error('El nombre es obligatorio.')
+  }
+
+  const codigo = normalizarTextoOpcional(datos.codigo)
+
+  if (codigo !== null && codigo.length > MAXIMO_LONGITUD_CODIGO) {
+    throw new Error('El código debe tener máximo 50 caracteres.')
+  }
+
+  const categoriaId = normalizarTextoOpcional(datos.categoriaId)
+  const laboratorioId = normalizarTextoOpcional(datos.laboratorioId)
+  const presentaciones = datos.presentaciones ?? []
+  const ahora = new Date()
+
+  return baseDatos.transaction(async (tx) => {
+    const [actual] = await tx
+      .select()
+      .from(productos)
+      .where(eq(productos.id, id))
+      .limit(1)
+
+    if (!actual) {
+      throw new Error('El producto no existe.')
+    }
+
+    if (categoriaId !== null) {
+      await verificarCategoriaActiva(tx, categoriaId)
+    }
+
+    if (laboratorioId !== null) {
+      await verificarLaboratorioActivo(tx, laboratorioId)
+    }
+
+    if (codigo !== null) {
+      await verificarCodigoDuplicado(tx, codigo, id)
+    }
+
+    const [producto] = await tx
+      .update(productos)
+      .set({
+        nombre: datos.nombre.trim(),
+        descripcion: normalizarTextoOpcional(datos.descripcion),
+        codigo,
+        requiereReceta: datos.requiereReceta,
+        controlEspecial: datos.controlEspecial,
+        esServicio: datos.esServicio,
+        categoriaId,
+        laboratorioId,
+        updatedAt: ahora,
+      })
+      .where(eq(productos.id, id))
+      .returning()
+
+    if (!producto) {
+      throw new Error('El producto no existe.')
+    }
+
+    const existentes = await tx
+      .select()
+      .from(presentacionesProducto)
+      .where(eq(presentacionesProducto.productoId, id))
+
+    const idsEntrantes = new Set(
+      presentaciones
+        .map((presentacion) => presentacion.id)
+        .filter((valor): valor is string => typeof valor === 'string' && valor !== ''),
+    )
+
+    const idsDesactivar = existentes
+      .filter((presentacion) => !idsEntrantes.has(presentacion.id))
+      .map((presentacion) => presentacion.id)
+
+    if (idsDesactivar.length > 0) {
+      await tx
+        .update(presentacionesProducto)
+        .set({ activo: false, updatedAt: ahora })
+        .where(inArray(presentacionesProducto.id, idsDesactivar))
+    }
+
+    const codigosBarras = new Set<string>()
+
+    for (const presentacion of presentaciones) {
+      validarPresentacionCompleta(presentacion)
+
+      const codigoBarras = normalizarTextoOpcional(presentacion.codigoBarras)
+
+      if (codigoBarras !== null) {
+        if (codigosBarras.has(codigoBarras)) {
+          throw new Error('El código de barras está repetido entre presentaciones.')
+        }
+
+        codigosBarras.add(codigoBarras)
+        await verificarCodigoBarrasDuplicado(
+          tx,
+          codigoBarras,
+          presentacion.id ?? undefined,
+        )
+      }
+
+      await verificarTipoPresentacionActiva(tx, presentacion.tipoPresentacionId)
+      await verificarUnidadMedidaActiva(tx, presentacion.unidadMedidaId)
+
+      let presentacionId: string
+
+      if (presentacion.id) {
+        const existente = existentes.find((fila) => fila.id === presentacion.id)
+
+        if (!existente) {
+          throw new Error('La presentación no pertenece al producto.')
+        }
+
+        const [fila] = await tx
+          .update(presentacionesProducto)
+          .set({
+            tipoPresentacionId: presentacion.tipoPresentacionId,
+            unidadMedidaId: presentacion.unidadMedidaId,
+            precioVenta: presentacion.precioVenta,
+            precioCosto: presentacion.precioCosto,
+            codigoBarras,
+            margenPorcentaje: presentacion.margenPorcentaje,
+            stockMinimo: presentacion.stockMinimo,
+            activo: presentacion.activo ?? existente.activo,
+            updatedAt: ahora,
+          })
+          .where(eq(presentacionesProducto.id, presentacion.id))
+          .returning()
+
+        if (!fila) {
+          throw new Error('La presentación no existe.')
+        }
+
+        presentacionId = fila.id
+      } else {
+        const [fila] = await tx
+          .insert(presentacionesProducto)
+          .values({
+            id: randomUUID(),
+            productoId: producto.id,
+            tipoPresentacionId: presentacion.tipoPresentacionId,
+            unidadMedidaId: presentacion.unidadMedidaId,
+            precioVenta: presentacion.precioVenta,
+            precioCosto: presentacion.precioCosto,
+            codigoBarras,
+            margenPorcentaje: presentacion.margenPorcentaje,
+            stockMinimo: presentacion.stockMinimo,
+            activo: presentacion.activo ?? true,
+            createdAt: ahora,
+            updatedAt: ahora,
+          })
+          .returning()
+
+        if (!fila) {
+          throw new Error('No se pudo crear la presentación.')
+        }
+
+        presentacionId = fila.id
+      }
+
+      if (producto.esServicio && presentacion.lotesNuevos.length > 0) {
+        throw new Error('Los productos de servicio no admiten lotes ni inventario.')
+      }
+
+      for (const loteNuevo of presentacion.lotesNuevos) {
+        validarLoteNuevo(loteNuevo, ahora)
+
+        const [lote] = await tx
+          .insert(lotes)
+          .values({
+            id: randomUUID(),
+            numero: loteNuevo.numero.trim(),
+            productoId: producto.id,
+            fechaRecepcion: ahora,
+            fechaVencimiento: loteNuevo.fechaVencimiento,
+            cantidad: loteNuevo.cantidad,
+            cantidadDisponible: 0,
+            precioCostoUnitario: loteNuevo.precioCostoUnitario,
+            estado: 'DISPONIBLE',
+            activo: true,
+            createdAt: ahora,
+            updatedAt: ahora,
+          })
+          .returning()
+
+        if (!lote) {
+          throw new Error('No se pudo crear el lote.')
+        }
+
+        await tx.insert(inventarios).values({
+          id: randomUUID(),
+          presentacionId,
+          loteId: lote.id,
+          cantidad: loteNuevo.cantidad,
+          stockMinimo: presentacion.stockMinimo,
+          precioCosto: loteNuevo.precioCostoUnitario ?? presentacion.precioCosto,
+          ubicacion: loteNuevo.ubicacion,
+          ordenFefo: loteNuevo.ordenFefo,
+          activo: true,
+          createdAt: ahora,
+          updatedAt: ahora,
+        })
+
+        await sincronizarCantidadesLote(tx, lote.id)
+      }
+    }
+
+    await tx
+      .delete(productosComponentes)
+      .where(eq(productosComponentes.productoId, id))
+
+    await guardarComponentesEnTx(tx, id, datos.componenteIds ?? [], ahora)
+
+    return producto
+  })
 }
