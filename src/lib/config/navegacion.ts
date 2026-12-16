@@ -93,8 +93,8 @@ export const navegacion: SeccionNavegacion[] = [
     titulo: 'Reportes',
     href: '/reportes',
     icono: BarChart3,
-    roles: ['ADMIN', 'FARMACEUTICO'],
-    proximamente: true,
+    roles: ['ADMIN', 'CAJERO', 'FARMACEUTICO'],
+    proximamente: false,
   },
   {
     id: 'usuarios',

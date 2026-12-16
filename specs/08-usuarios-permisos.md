@@ -1,6 +1,6 @@
 # SPEC 08 — Usuarios, roles y permisos
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-11
 > **Objetivo:** Gestionar usuarios de la farmacia, roles y permisos por sección, manteniendo seguridad server-side y sesiones seguras.
