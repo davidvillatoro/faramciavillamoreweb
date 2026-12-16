@@ -2,7 +2,7 @@
 import { dev } from '$app/env'
 import { sql } from 'drizzle-orm'
 import bcrypt from 'bcryptjs'
-import type { Actions } from './$types'
+import type { Actions, PageServerLoad } from './$types'
 import { usuarios } from '../../schema.js'
 import { baseDatos } from '#lib/server/db.js'
 import {
@@ -12,6 +12,12 @@ import {
   NOMBRE_COOKIE_SESION,
   type UsuarioSesion,
 } from '#lib/server/auth.js'
+
+export const load: PageServerLoad = async ({ locals }) => {
+  if (locals.usuario) {
+    redirect(303, '/')
+  }
+}
 
 const MAX_INTENTOS_FALLIDOS = 5
 const BLOQUEO_MS = 15 * 60 * 1000

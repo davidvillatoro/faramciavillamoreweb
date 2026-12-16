@@ -1,6 +1,6 @@
 # SPEC 12 — Búsqueda inteligente y normalización de textos
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 03, SPEC 05
 > **Fecha:** 2026-12-16
 > **Objetivo:** Guardar en minúscula los textos de catálogo y personas, mostrarlos con la primera letra en mayúscula y hacer que todos los buscadores toleren errores, acentos y mayúsculas mientras se escribe.
