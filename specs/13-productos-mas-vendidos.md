@@ -1,6 +1,6 @@
 # SPEC 13 — Reporte de productos más vendidos ampliado
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 07
 > **Fecha:** 2026-12-16
 > **Objetivo:** Ampliar el reporte de productos más vendidos con Top N configurable, orden por ingreso y un gráfico de barras del top 10.

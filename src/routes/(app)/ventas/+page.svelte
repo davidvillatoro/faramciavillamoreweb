@@ -1,4 +1,6 @@
 <script lang="ts">
+  import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
+	import { formatearTextoVisible } from '#lib/texto.js'
 	import Eye from 'lucide-svelte/icons/eye'
 	import ReceiptText from 'lucide-svelte/icons/receipt-text'
 	import Search from 'lucide-svelte/icons/search'
@@ -91,15 +93,7 @@
 		<form method="GET" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
 			<label class="grid gap-1 text-sm xl:col-span-2">
 				<span class="font-medium">Búsqueda</span>
-				<div class="relative">
-					<Search size={16} class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-					<input
-						name="q"
-						value={data.filtros.busqueda}
-						placeholder="Número, cliente, NIT/nombre receptor, producto o lote"
-						class="w-full rounded-lg border bg-background py-2 pl-9 pr-3 outline-none ring-primary/20 focus:ring-4"
-					/>
-				</div>
+				<BuscadorEnVivo nombre="q" valor={data.filtros.busqueda} placeholder="N�mero, cliente, NIT/nombre receptor, producto o lote" etiqueta="Buscar venta" />
 			</label>
 
 			<label class="grid gap-1 text-sm">
@@ -133,7 +127,7 @@
 				<select name="clienteId" class="rounded-lg border bg-background px-3 py-2 outline-none ring-primary/20 focus:ring-4">
 					<option value="">Todos</option>
 					{#each data.clientes as cliente (cliente.id)}
-						<option value={cliente.id} selected={data.filtros.clienteId === cliente.id}>{cliente.nombre}</option>
+						<option value={cliente.id} selected={data.filtros.clienteId === cliente.id}>{formatearTextoVisible(cliente.nombre)}</option>
 					{/each}
 				</select>
 			</label>
@@ -143,7 +137,7 @@
 				<select name="usuarioId" class="rounded-lg border bg-background px-3 py-2 outline-none ring-primary/20 focus:ring-4">
 					<option value="">Todos</option>
 					{#each data.usuarios as usuario (usuario.id)}
-						<option value={usuario.id} selected={data.filtros.usuarioId === usuario.id}>{usuario.nombre}</option>
+						<option value={usuario.id} selected={data.filtros.usuarioId === usuario.id}>{formatearTextoVisible(usuario.nombre)}</option>
 					{/each}
 				</select>
 			</label>
@@ -231,7 +225,7 @@
 								<td class="px-4 py-3 font-medium text-foreground">#{venta.numero}</td>
 								<td class="px-4 py-3 text-muted-foreground">{formatoFecha(venta.fecha)}</td>
 								<td class="px-4 py-3">
-									<p class="font-medium text-foreground">{venta.cliente ?? venta.nombreReceptor ?? 'Consumidor final'}</p>
+									<p class="font-medium text-foreground">{formatearTextoVisible(venta.cliente ?? venta.nombreReceptor ?? '') || 'Consumidor final'}</p>
 									<p class="text-xs text-muted-foreground">NIT: {venta.nitReceptor ?? 'CF'}</p>
 								</td>
 								<td class="px-4 py-3 text-muted-foreground">{venta.usuario}</td>

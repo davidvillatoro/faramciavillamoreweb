@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatearTextoVisible } from '#lib/texto.js'
 	import { enhance } from '$app/forms'
 	import ArrowLeft from 'lucide-svelte/icons/arrow-left'
 	import Ban from 'lucide-svelte/icons/ban'
@@ -144,7 +145,7 @@
 		<section class="rounded-2xl border bg-card p-5 shadow-sm">
 			<h2 class="text-base font-semibold">Receptor</h2>
 			<dl class="mt-4 space-y-3 text-sm">
-				<div><dt class="text-muted-foreground">Nombre receptor</dt><dd class="font-medium">{venta.nombreReceptor ?? venta.cliente ?? 'Consumidor final'}</dd></div>
+				<div><dt class="text-muted-foreground">Nombre receptor</dt><dd class="font-medium">{formatearTextoVisible(venta.nombreReceptor ?? venta.cliente ?? '') || 'Consumidor final'}</dd></div>
 				<div><dt class="text-muted-foreground">NIT receptor</dt><dd class="font-medium">{venta.nitReceptor ?? 'CF'}</dd></div>
 				<div><dt class="text-muted-foreground">Dirección receptor</dt><dd class="font-medium">{venta.direccionReceptor ?? '—'}</dd></div>
 			</dl>

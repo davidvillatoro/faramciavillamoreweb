@@ -1,4 +1,4 @@
-import { errorAbreviatura, errorNombre, leerTexto } from './campos.js'
+import { errorAbreviatura, errorNombre, leerTexto, leerTextoNormalizado } from './campos.js'
 
 export const TIPOS_UNIDAD_MEDIDA = ['UNIDAD', 'PESO', 'VOLUMEN'] as const
 
@@ -21,7 +21,7 @@ export function validarUnidadMedida(formData: FormData): {
   errores: ErroresUnidadMedida
 } {
   const datos: DatosUnidadMedida = {
-    nombre: leerTexto(formData, 'nombre'),
+    nombre: leerTextoNormalizado(formData, 'nombre'),
     abreviatura: leerTexto(formData, 'abreviatura'),
     tipo: leerTexto(formData, 'tipo'),
   }

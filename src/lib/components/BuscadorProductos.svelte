@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { formatearTextoVisible } from '#lib/texto.js'
+
   type ResultadoBusqueda = {
     productoId: string
     nombre: string
@@ -39,7 +41,7 @@
         {#each resultados as resultado (resultado.presentacionId ?? resultado.productoId)}
           <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
             <div>
-              <p class="font-medium">{resultado.nombre}</p>
+              <p class="font-medium">{formatearTextoVisible(resultado.nombre)}</p>
               <p class="text-xs text-muted-foreground">
                 {resultado.codigo ?? 'Sin código'}
                 {#if resultado.codigoBarras}

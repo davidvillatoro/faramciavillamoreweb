@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatearTextoVisible } from '#lib/texto.js'
 	import StatCard from '#lib/components/StatCard.svelte'
 	import BarChart3 from 'lucide-svelte/icons/bar-chart-3'
 	import Receipt from 'lucide-svelte/icons/receipt'
@@ -116,7 +117,7 @@
 				<select name="clienteId" class="w-full rounded-lg border bg-background px-3 py-2">
 					<option value="" selected={data.filtros.clienteId === ''}>Todos</option>
 					{#each data.clientes as cliente}
-						<option value={cliente.id} selected={data.filtros.clienteId === cliente.id}>{cliente.nombre}</option>
+						<option value={cliente.id} selected={data.filtros.clienteId === cliente.id}>{formatearTextoVisible(cliente.nombre)}</option>
 					{/each}
 				</select>
 			</label>
@@ -128,7 +129,7 @@
 						<option value="" selected={data.filtros.usuarioId === ''}>Todos</option>
 					{/if}
 					{#each data.usuarios as usuario}
-						<option value={usuario.id} selected={data.filtros.usuarioId === usuario.id}>{usuario.nombre}</option>
+						<option value={usuario.id} selected={data.filtros.usuarioId === usuario.id}>{formatearTextoVisible(usuario.nombre)}</option>
 					{/each}
 				</select>
 			</label>

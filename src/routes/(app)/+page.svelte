@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatearTextoVisible } from '#lib/texto.js'
   import Package from 'lucide-svelte/icons/package'
   import Receipt from 'lucide-svelte/icons/receipt'
   import TriangleAlert from 'lucide-svelte/icons/triangle-alert'
@@ -30,7 +31,7 @@
 <div class="space-y-6">
   <section class="rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
     <p class="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">Resumen</p>
-    <h2 class="mt-2 text-2xl font-semibold text-foreground">Hola, {data.usuario.nombre}</h2>
+    <h2 class="mt-2 text-2xl font-semibold text-foreground">Hola, {formatearTextoVisible(data.usuario.nombre)}</h2>
     <p class="mt-2 text-sm text-muted-foreground">
       Métricas reales de inventario, ventas y actividad de VillaMore. Rol: {data.usuario.rol}.
     </p>

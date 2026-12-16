@@ -12,6 +12,8 @@ import {
   type InferSelectModel,
   type SQL,
 } from 'drizzle-orm'
+import { normalizarTexto, normalizarTextoOpcional } from '#lib/texto.js'
+import { condicionBusquedaFuzzy, condicionBusquedaFuzzyVariasColumnas, normalizarTerminoBusqueda, ordenSimilitudBusqueda } from './busqueda.js'
 import {
   categorias,
   componentes,
@@ -84,17 +86,13 @@ const MAXIMO_LONGITUD_CODIGO = 50
 const POR_PAGINA_POR_DEFECTO = 20
 const POR_PAGINA_MAXIMA = 100
 
-function normalizarTextoOpcional(
+function leerTextoOpcional(
   valor: string | null | undefined,
 ): string | null {
   if (valor === null || valor === undefined) return null
 
   const texto = valor.trim()
   return texto === '' ? null : texto
-}
-
-function escaparPatronBusqueda(termino: string): string {
-  return `%${termino.replace(/[\\%_]/g, (caracter) => `\\${caracter}`)}%`
 }
 
 async function verificarCategoriaActiva(
@@ -149,46 +147,47 @@ async function verificarCodigoDuplicado(
 }
 
 async function idsCoincidenConBusqueda(termino: string): Promise<string[]> {
-  const patron = escaparPatronBusqueda(termino)
   const ids = new Set<string>()
+  const terminoPreparado = normalizarTerminoBusqueda(termino)
+  if (terminoPreparado === '') return []
 
-  const filasNombre = await baseDatos
-    .select({ id: productos.id })
-    .from(productos)
-    .where(or(ilike(productos.nombre, patron), ilike(productos.codigo, patron)))
-
-  for (const fila of filasNombre) {
-    ids.add(fila.id)
+  const condicionProducto = condicionBusquedaFuzzyVariasColumnas([productos.nombre, productos.codigo], termino)
+  if (condicionProducto) {
+    const filasNombre = await baseDatos
+      .select({ id: productos.id })
+      .from(productos)
+      .where(condicionProducto)
+    for (const fila of filasNombre) ids.add(fila.id)
   }
 
-  const filasComponentes = await baseDatos
-    .select({ productoId: productosComponentes.productoId })
-    .from(productosComponentes)
-    .innerJoin(componentes, eq(componentes.id, productosComponentes.componenteId))
-    .where(ilike(componentes.nombre, patron))
-
-  for (const fila of filasComponentes) {
-    ids.add(fila.productoId)
+  const condicionComponente = condicionBusquedaFuzzy(componentes.nombre, termino)
+  if (condicionComponente) {
+    const filasComponentes = await baseDatos
+      .select({ productoId: productosComponentes.productoId })
+      .from(productosComponentes)
+      .innerJoin(componentes, eq(componentes.id, productosComponentes.componenteId))
+      .where(condicionComponente)
+    for (const fila of filasComponentes) ids.add(fila.productoId)
   }
 
-  const filasCategorias = await baseDatos
-    .select({ id: productos.id })
-    .from(productos)
-    .innerJoin(categorias, eq(categorias.id, productos.categoriaId))
-    .where(ilike(categorias.nombre, patron))
-
-  for (const fila of filasCategorias) {
-    ids.add(fila.id)
+  const condicionCategoria = condicionBusquedaFuzzy(categorias.nombre, termino)
+  if (condicionCategoria) {
+    const filasCategorias = await baseDatos
+      .select({ id: productos.id })
+      .from(productos)
+      .innerJoin(categorias, eq(categorias.id, productos.categoriaId))
+      .where(condicionCategoria)
+    for (const fila of filasCategorias) ids.add(fila.id)
   }
 
-  const filasLaboratorios = await baseDatos
-    .select({ id: productos.id })
-    .from(productos)
-    .innerJoin(laboratorios, eq(laboratorios.id, productos.laboratorioId))
-    .where(ilike(laboratorios.nombre, patron))
-
-  for (const fila of filasLaboratorios) {
-    ids.add(fila.id)
+  const condicionLaboratorio = condicionBusquedaFuzzy(laboratorios.nombre, termino)
+  if (condicionLaboratorio) {
+    const filasLaboratorios = await baseDatos
+      .select({ id: productos.id })
+      .from(productos)
+      .innerJoin(laboratorios, eq(laboratorios.id, productos.laboratorioId))
+      .where(condicionLaboratorio)
+    for (const fila of filasLaboratorios) ids.add(fila.id)
   }
 
   return [...ids]
@@ -275,8 +274,11 @@ export async function listarProductos(
     POR_PAGINA_MAXIMA,
     Math.max(1, Math.trunc(opciones.porPagina ?? POR_PAGINA_POR_DEFECTO)),
   )
-  const orden =
+  const ordenNombre =
     opciones.orden === 'desc' ? desc(productos.nombre) : asc(productos.nombre)
+  const orden = busqueda !== ''
+    ? [ordenSimilitudBusqueda(productos.nombre, busqueda), ordenNombre]
+    : [ordenNombre]
 
   const [totalResultado, filas] = await Promise.all([
     baseDatos.select({ total: count() }).from(productos).where(condicion),
@@ -284,7 +286,7 @@ export async function listarProductos(
       .select()
       .from(productos)
       .where(condicion)
-      .orderBy(orden)
+      .orderBy(...orden)
       .limit(porPagina)
       .offset((pagina - 1) * porPagina),
   ])
@@ -357,7 +359,7 @@ export async function crearProducto(datos: DatosProducto): Promise<Producto> {
     throw new Error('El nombre es obligatorio.')
   }
 
-  const codigo = normalizarTextoOpcional(datos.codigo)
+  const codigo = leerTextoOpcional(datos.codigo)
 
   if (codigo !== null) {
     if (codigo.length > MAXIMO_LONGITUD_CODIGO) {
@@ -366,13 +368,13 @@ export async function crearProducto(datos: DatosProducto): Promise<Producto> {
     await verificarCodigoDuplicado(baseDatos, codigo)
   }
 
-  const categoriaId = normalizarTextoOpcional(datos.categoriaId)
+  const categoriaId = leerTextoOpcional(datos.categoriaId)
 
   if (categoriaId !== null) {
     await verificarCategoriaActiva(baseDatos, categoriaId)
   }
 
-  const laboratorioId = normalizarTextoOpcional(datos.laboratorioId)
+  const laboratorioId = leerTextoOpcional(datos.laboratorioId)
 
   if (laboratorioId !== null) {
     await verificarLaboratorioActivo(baseDatos, laboratorioId)
@@ -383,7 +385,7 @@ export async function crearProducto(datos: DatosProducto): Promise<Producto> {
     .insert(productos)
     .values({
       id: randomUUID(),
-      nombre: datos.nombre.trim(),
+      nombre: normalizarTexto(datos.nombre),
       descripcion: normalizarTextoOpcional(datos.descripcion),
       codigo,
       requiereReceta: datos.requiereReceta,
@@ -422,7 +424,7 @@ export async function actualizarProducto(
     throw new Error('El nombre es obligatorio.')
   }
 
-  const codigo = normalizarTextoOpcional(datos.codigo)
+  const codigo = leerTextoOpcional(datos.codigo)
 
   if (codigo !== null) {
     if (codigo.length > MAXIMO_LONGITUD_CODIGO) {
@@ -431,13 +433,13 @@ export async function actualizarProducto(
     await verificarCodigoDuplicado(baseDatos, codigo, id)
   }
 
-  const categoriaId = normalizarTextoOpcional(datos.categoriaId)
+  const categoriaId = leerTextoOpcional(datos.categoriaId)
 
   if (categoriaId !== null) {
     await verificarCategoriaActiva(baseDatos, categoriaId)
   }
 
-  const laboratorioId = normalizarTextoOpcional(datos.laboratorioId)
+  const laboratorioId = leerTextoOpcional(datos.laboratorioId)
 
   if (laboratorioId !== null) {
     await verificarLaboratorioActivo(baseDatos, laboratorioId)
@@ -446,7 +448,7 @@ export async function actualizarProducto(
   const [fila] = await baseDatos
     .update(productos)
     .set({
-      nombre: datos.nombre.trim(),
+      nombre: normalizarTexto(datos.nombre),
       descripcion: normalizarTextoOpcional(datos.descripcion),
       codigo,
       requiereReceta: datos.requiereReceta,
@@ -582,8 +584,10 @@ export async function buscarProductos(
     return []
   }
 
-  const patron = escaparPatronBusqueda(termino)
-  const limite = Math.min(50, Math.max(1, Math.trunc(opciones.limite ?? 20)))
+    const limite = Math.min(50, Math.max(1, Math.trunc(opciones.limite ?? 20)))
+  const condicionNombreCodigo = condicionBusquedaFuzzyVariasColumnas([productos.nombre, productos.codigo], termino)
+  const terminoPreparado = normalizarTerminoBusqueda(termino)
+  const patronCodigoBarras = `%${terminoPreparado}%`
 
   return baseDatos
     .select({
@@ -606,13 +610,12 @@ export async function buscarProductos(
       and(
         eq(productos.activo, true),
         or(
-          ilike(productos.nombre, patron),
-          ilike(productos.codigo, patron),
-          ilike(presentacionesProducto.codigoBarras, patron),
+          condicionNombreCodigo,
+          ilike(presentacionesProducto.codigoBarras, patronCodigoBarras),
         ),
       ),
     )
-    .orderBy(asc(productos.nombre), asc(presentacionesProducto.id))
+    .orderBy(ordenSimilitudBusqueda(productos.nombre, termino), asc(productos.nombre), asc(presentacionesProducto.precioVenta))
     .limit(limite)
 }
 
@@ -720,14 +723,14 @@ export async function crearProductoCompleto(
     throw new Error('El nombre es obligatorio.')
   }
 
-  const codigo = normalizarTextoOpcional(datos.codigo)
+  const codigo = leerTextoOpcional(datos.codigo)
 
   if (codigo !== null && codigo.length > MAXIMO_LONGITUD_CODIGO) {
     throw new Error('El código debe tener máximo 50 caracteres.')
   }
 
-  const categoriaId = normalizarTextoOpcional(datos.categoriaId)
-  const laboratorioId = normalizarTextoOpcional(datos.laboratorioId)
+  const categoriaId = leerTextoOpcional(datos.categoriaId)
+  const laboratorioId = leerTextoOpcional(datos.laboratorioId)
   const presentaciones = datos.presentaciones ?? []
   const ahora = new Date()
 
@@ -748,7 +751,7 @@ export async function crearProductoCompleto(
       .insert(productos)
       .values({
         id: randomUUID(),
-        nombre: datos.nombre.trim(),
+        nombre: normalizarTexto(datos.nombre),
         descripcion: normalizarTextoOpcional(datos.descripcion),
         codigo,
         requiereReceta: datos.requiereReceta,
@@ -771,7 +774,7 @@ export async function crearProductoCompleto(
     for (const presentacion of presentaciones) {
       validarPresentacionCompleta(presentacion)
 
-      const codigoBarras = normalizarTextoOpcional(presentacion.codigoBarras)
+      const codigoBarras = leerTextoOpcional(presentacion.codigoBarras)
 
       if (codigoBarras !== null) {
         if (codigosBarras.has(codigoBarras)) {
@@ -904,14 +907,14 @@ export async function actualizarProductoCompleto(
     throw new Error('El nombre es obligatorio.')
   }
 
-  const codigo = normalizarTextoOpcional(datos.codigo)
+  const codigo = leerTextoOpcional(datos.codigo)
 
   if (codigo !== null && codigo.length > MAXIMO_LONGITUD_CODIGO) {
     throw new Error('El código debe tener máximo 50 caracteres.')
   }
 
-  const categoriaId = normalizarTextoOpcional(datos.categoriaId)
-  const laboratorioId = normalizarTextoOpcional(datos.laboratorioId)
+  const categoriaId = leerTextoOpcional(datos.categoriaId)
+  const laboratorioId = leerTextoOpcional(datos.laboratorioId)
   const presentaciones = datos.presentaciones ?? []
   const ahora = new Date()
 
@@ -941,7 +944,7 @@ export async function actualizarProductoCompleto(
     const [producto] = await tx
       .update(productos)
       .set({
-        nombre: datos.nombre.trim(),
+        nombre: normalizarTexto(datos.nombre),
         descripcion: normalizarTextoOpcional(datos.descripcion),
         codigo,
         requiereReceta: datos.requiereReceta,
@@ -985,7 +988,7 @@ export async function actualizarProductoCompleto(
     for (const presentacion of presentaciones) {
       validarPresentacionCompleta(presentacion)
 
-      const codigoBarras = normalizarTextoOpcional(presentacion.codigoBarras)
+      const codigoBarras = leerTextoOpcional(presentacion.codigoBarras)
 
       if (codigoBarras !== null) {
         if (codigosBarras.has(codigoBarras)) {

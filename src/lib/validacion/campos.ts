@@ -1,3 +1,5 @@
+import { normalizarTexto, normalizarTextoOpcional } from '#lib/texto.js'
+
 export function leerTexto(formData: FormData, campo: string): string {
   const valor = formData.get(campo)
   return typeof valor === 'string' ? valor.trim() : ''
@@ -5,6 +7,23 @@ export function leerTexto(formData: FormData, campo: string): string {
 
 export function textoONulo(formData: FormData, campo: string): string | null {
   const texto = leerTexto(formData, campo)
+  return texto === '' ? null : texto
+}
+
+export function leerTextoNormalizado(formData: FormData, campo: string): string {
+  const valor = formData.get(campo)
+  return typeof valor === 'string' ? normalizarTexto(valor) : ''
+}
+
+export function textoNormalizadoONulo(formData: FormData, campo: string): string | null {
+  const valor = formData.get(campo)
+  return typeof valor === 'string' ? normalizarTextoOpcional(valor) : null
+}
+
+export function emailNormalizadoONulo(formData: FormData, campo: string): string | null {
+  const valor = formData.get(campo)
+  if (typeof valor !== 'string') return null
+  const texto = valor.trim().toLowerCase()
   return texto === '' ? null : texto
 }
 

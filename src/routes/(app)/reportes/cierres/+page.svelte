@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatearTextoVisible } from '#lib/texto.js'
 	import type { PageProps } from './$types'
 	let { data }: PageProps = $props()
 	const moneda = (v: number) => new Intl.NumberFormat('es-GT', { style: 'currency', currency: 'GTQ' }).format(v ?? 0)

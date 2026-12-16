@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatearTextoVisible } from '#lib/texto.js'
   import { enhance } from '$app/forms'
   import ArrowLeft from 'lucide-svelte/icons/arrow-left'
   import SlidersHorizontal from 'lucide-svelte/icons/sliders-horizontal'
@@ -127,8 +128,8 @@
     {/snippet}
 
     {#snippet fila(fila)}
-      <td class="font-medium">{fila.nombreTipoPresentacion}</td>
-      <td class="text-muted-foreground">{fila.nombreProducto}</td>
+      <td class="font-medium">{formatearTextoVisible(fila.nombreTipoPresentacion)}</td>
+      <td class="text-muted-foreground">{formatearTextoVisible(fila.nombreProducto)}</td>
       <td class="text-muted-foreground">{fila.codigoBarras ?? '—'}</td>
       <td class="font-semibold">{fila.cantidad}</td>
       <td class="text-muted-foreground">{fila.stockMinimo}</td>

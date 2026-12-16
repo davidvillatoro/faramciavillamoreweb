@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { formatearTextoVisible } from '#lib/texto.js'
   import Boxes from 'lucide-svelte/icons/boxes'
   import ClipboardList from 'lucide-svelte/icons/clipboard-list'
   import PackageCheck from 'lucide-svelte/icons/package-check'
   import TriangleAlert from 'lucide-svelte/icons/triangle-alert'
   import Buscador from '#lib/components/Buscador.svelte'
+  import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
   import StatCard from '#lib/components/StatCard.svelte'
   import StockBadge from '#lib/components/StockBadge.svelte'
@@ -81,7 +83,7 @@
     >
       {#snippet barra()}
         <div class="w-full sm:w-64">
-          <Buscador bind:valor={terminoBusqueda} placeholder="Buscar producto…" />
+          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar producto…" etiqueta="Buscar" />
         </div>
         <select
           name="productoId"
@@ -92,7 +94,7 @@
         >
           <option value="">Todos los productos</option>
           {#each data.productos as producto (producto.id)}
-            <option value={producto.id}>{producto.nombre}</option>
+            <option value={producto.id}>{formatearTextoVisible(producto.nombre)}</option>
           {/each}
         </select>
         <label class="flex items-center gap-2 text-sm text-muted-foreground">
@@ -117,8 +119,8 @@
       {/snippet}
 
       {#snippet fila(fila)}
-        <td class="font-medium">{fila.nombreProducto}</td>
-        <td class="text-muted-foreground">{fila.nombreTipoPresentacion}</td>
+        <td class="font-medium">{formatearTextoVisible(fila.nombreProducto)}</td>
+        <td class="text-muted-foreground">{formatearTextoVisible(fila.nombreTipoPresentacion)}</td>
         <td class="text-muted-foreground">{fila.codigoBarras ?? '—'}</td>
         <td>
           <StockBadge disponible={fila.disponible} stockMinimo={fila.stockMinimo} />

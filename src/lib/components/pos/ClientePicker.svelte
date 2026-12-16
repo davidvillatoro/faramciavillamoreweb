@@ -1,6 +1,7 @@
 <script lang="ts">
   import UserRound from 'lucide-svelte/icons/user-round'
   import X from 'lucide-svelte/icons/x'
+  import { formatearTextoVisible } from '#lib/texto.js'
 
   type Cliente = {
     id: string
@@ -41,9 +42,9 @@
 
   function seleccionarCliente(cliente: Cliente): void {
     clienteId = cliente.id
-    if (!nombreReceptor.trim()) nombreReceptor = cliente.nombre
+    if (!nombreReceptor.trim()) nombreReceptor = formatearTextoVisible(cliente.nombre)
     if (!nitReceptor.trim() && cliente.cedula) nitReceptor = cliente.cedula
-    if (!direccionReceptor.trim() && cliente.direccion) direccionReceptor = cliente.direccion
+    if (!direccionReceptor.trim() && cliente.direccion) direccionReceptor = formatearTextoVisible(cliente.direccion)
     busqueda = ''
   }
 
@@ -58,7 +59,7 @@
   {#if clienteSeleccionado}
     <div class="mb-3 flex items-center justify-between gap-3 rounded-xl border bg-accent/30 px-3 py-2">
       <div class="min-w-0">
-        <p class="truncate text-sm font-medium">{clienteSeleccionado.nombre}</p>
+        <p class="truncate text-sm font-medium">{formatearTextoVisible(clienteSeleccionado.nombre)}</p>
         <p class="truncate text-xs text-muted-foreground">
           {clienteSeleccionado.cedula ?? 'Sin NIT/cédula'}
           {#if clienteSeleccionado.telefono}
@@ -93,7 +94,7 @@
               onclick={() => seleccionarCliente(cliente)}
             >
               <span class="min-w-0">
-                <span class="block truncate font-medium">{cliente.nombre}</span>
+                <span class="block truncate font-medium">{formatearTextoVisible(cliente.nombre)}</span>
                 <span class="block truncate text-xs text-muted-foreground">{cliente.cedula ?? 'Sin NIT/cédula'}</span>
               </span>
               <span class="text-xs text-muted-foreground">Seleccionar</span>

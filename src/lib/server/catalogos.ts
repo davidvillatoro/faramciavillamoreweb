@@ -13,6 +13,8 @@ import {
   type InferSelectModel,
 } from 'drizzle-orm'
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core'
+import { normalizarTexto } from '#lib/texto.js'
+import { condicionBusquedaFuzzyVariasColumnas, ordenSimilitudBusqueda } from './busqueda.js'
 import {
   categorias,
   clientes,
@@ -180,9 +182,14 @@ const DEFINICIONES: Record<TipoCatalogo, DefinicionCatalogo> = {
 const POR_PAGINA_POR_DEFECTO = 20
 const POR_PAGINA_MAXIMO = 100
 
-function escaparPatronBusqueda(termino: string): string {
-  return `%${termino.replace(/[\\%_]/g, (caracter) => `\\${caracter}`)}%`
-}
+// búsqueda fuzzy en busqueda.ts
+
+const CAMPOS_SIN_NORMALIZAR_MINUSCULA = new Set([
+  'abreviatura',
+  'cedula',
+  'telefono',
+  'tipo',
+])
 
 function normalizarDatos(
   datos: Record<string, unknown>,
@@ -194,7 +201,15 @@ function normalizarDatos(
 
     if (typeof valor === 'string') {
       const texto = valor.trim()
-      datosNormalizados[clave] = texto === '' ? null : texto
+      if (texto === '') {
+        datosNormalizados[clave] = null
+      } else if (clave === 'email') {
+        datosNormalizados[clave] = texto.toLowerCase()
+      } else if (CAMPOS_SIN_NORMALIZAR_MINUSCULA.has(clave)) {
+        datosNormalizados[clave] = texto
+      } else {
+        datosNormalizados[clave] = normalizarTexto(texto)
+      }
     } else {
       datosNormalizados[clave] = valor
     }
@@ -363,9 +378,9 @@ export async function listar<Tipo extends TipoCatalogo>(
   }
 
   if (termino !== '') {
-    const patron = escaparPatronBusqueda(termino)
-    const condicionBusqueda = or(
-      ...definicion.columnasBusqueda.map((columna) => ilike(columna, patron)),
+    const condicionBusqueda = condicionBusquedaFuzzyVariasColumnas(
+      definicion.columnasBusqueda,
+      termino
     )
 
     if (condicionBusqueda) {
@@ -374,10 +389,13 @@ export async function listar<Tipo extends TipoCatalogo>(
   }
 
   const condicion = condiciones.length > 0 ? and(...condiciones) : undefined
-  const orden =
+  const ordenNombre =
     opciones.direccionOrden === 'desc'
       ? desc(definicion.columnaNombre)
       : asc(definicion.columnaNombre)
+  const orden = termino !== ''
+    ? [ordenSimilitudBusqueda(definicion.columnaNombre, termino), ordenNombre, asc(definicion.columnaId)]
+    : [ordenNombre, asc(definicion.columnaId)]
 
   const [totalResultado, filas] = await Promise.all([
     baseDatos
@@ -388,7 +406,7 @@ export async function listar<Tipo extends TipoCatalogo>(
       .select()
       .from(definicion.tabla)
       .where(condicion)
-      .orderBy(orden, asc(definicion.columnaId))
+      .orderBy(...orden)
       .limit(porPagina)
       .offset((pagina - 1) * porPagina),
   ])

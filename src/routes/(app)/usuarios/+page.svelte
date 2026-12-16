@@ -1,4 +1,5 @@
-﻿<script lang="ts">
+<script lang="ts">
+  import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import { enhance } from '$app/forms'
   import KeyRound from 'lucide-svelte/icons/key-round'
   import Pencil from 'lucide-svelte/icons/pencil'
@@ -9,6 +10,7 @@
   import RoleBadge from '#lib/components/RoleBadge.svelte'
   import PermisosMatrix from '#lib/components/PermisosMatrix.svelte'
   import { mostrarToast } from '#lib/toast.svelte.js'
+  import { formatearTextoVisible } from '#lib/texto.js'
   import type { PageProps } from './$types'
 
   let { data, form }: PageProps = $props()
@@ -143,7 +145,7 @@
 
   function abrirEditar(usuario: Usuario) {
     usuarioEditando = usuario
-    nombreEditar = usuario.nombre
+    nombreEditar = formatearTextoVisible(usuario.nombre)
     emailEditar = usuario.email
     rolEditar = usuario.rol
     activoEditar = usuario.activo
@@ -189,21 +191,16 @@
 
   <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
     <div class="grid gap-3 md:grid-cols-[1fr_180px_180px_auto]">
-      <label class="block">
+      <div class="block">
         <span class="mb-1 block text-sm font-medium text-slate-700">Buscar</span>
-        <input
-          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          placeholder="Nombre o correo"
-          bind:value={terminoBusqueda}
-          onkeydown={(e) => e.key === 'Enter' && aplicarFiltros()}
-        />
-      </label>
+        <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Nombre o correo" etiqueta="Buscar usuario" />
+      </div>
       <label class="block">
         <span class="mb-1 block text-sm font-medium text-slate-700">Rol</span>
         <select class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" bind:value={filtroRol}>
           <option value="TODOS">Todos</option>
           <option value="ADMIN">Administrador</option>
-          <option value="FARMACEUTICO">Farmacéutico</option>
+          <option value="FARMACEUTICO">Farmac�utico</option>
           <option value="CAJERO">Cajero</option>
         </select>
       </label>
@@ -248,7 +245,7 @@
           {:else}
             {#each data.usuarios as usuario (usuario.id)}
               <tr class="hover:bg-slate-50/70">
-                <td class="px-4 py-3 font-medium text-slate-900">{usuario.nombre}</td>
+                <td class="px-4 py-3 font-medium text-slate-900">{formatearTextoVisible(usuario.nombre)}</td>
                 <td class="px-4 py-3 text-slate-700">{usuario.email}</td>
                 <td class="px-4 py-3"><RoleBadge rol={usuario.rol} /></td>
                 <td class="px-4 py-3">
@@ -260,7 +257,7 @@
                     <button type="button" class="rounded-md border border-slate-300 p-2 text-slate-700 hover:bg-slate-50" title="Editar" aria-label="Editar usuario" onclick={() => abrirEditar(usuario)}>
                       <Pencil class="h-4 w-4" />
                     </button>
-                    <button type="button" class="rounded-md border border-slate-300 p-2 text-slate-700 hover:bg-slate-50" title="Restablecer contraseña" aria-label="Restablecer contraseña" onclick={() => abrirReset(usuario)}>
+                    <button type="button" class="rounded-md border border-slate-300 p-2 text-slate-700 hover:bg-slate-50" title="Restablecer contrase�a" aria-label="Restablecer contrase�a" onclick={() => abrirReset(usuario)}>
                       <KeyRound class="h-4 w-4" />
                     </button>
                     <form method="POST" action="?/cerrarSesiones" use:enhance={() => {
@@ -300,7 +297,7 @@
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
       <h2 class="text-lg font-semibold text-slate-900">Nuevo usuario</h2>
-      <p class="mt-1 text-sm text-slate-600">La contraseña se guardará de forma segura (hash).</p>
+      <p class="mt-1 text-sm text-slate-600">La contrase�a se guardar� de forma segura (hash).</p>
       <form method="POST" action="?/crear" class="mt-4 space-y-4" use:enhance={() => {
         procesandoCrear = true
         return async ({ update }) => { procesandoCrear = false; await update() }
@@ -320,7 +317,7 @@
             <label class="mb-1 block text-sm font-medium text-slate-700" for="crear-rol">Rol</label>
             <select id="crear-rol" name="rol" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" bind:value={rolCrear}>
               <option value="ADMIN">Administrador</option>
-              <option value="FARMACEUTICO">Farmacéutico</option>
+              <option value="FARMACEUTICO">Farmac�utico</option>
               <option value="CAJERO">Cajero</option>
             </select>
             {#if erroresCrear?.rol}<p class="mt-1 text-xs text-red-600">{erroresCrear.rol}</p>{/if}
@@ -334,12 +331,12 @@
           </div>
         </div>
         <div>
-          <label class="mb-1 block text-sm font-medium text-slate-700" for="crear-password">Contraseña</label>
+          <label class="mb-1 block text-sm font-medium text-slate-700" for="crear-password">Contrase�a</label>
           <input id="crear-password" name="password" type="password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" bind:value={passwordCrear} required minlength={8} maxlength={100} autocomplete="new-password" />
           {#if erroresCrear?.password}<p class="mt-1 text-xs text-red-600">{erroresCrear.password}</p>{/if}
         </div>
         <div>
-          <label class="mb-1 block text-sm font-medium text-slate-700" for="crear-confirmacion">Confirmar contraseña</label>
+          <label class="mb-1 block text-sm font-medium text-slate-700" for="crear-confirmacion">Confirmar contrase�a</label>
           <input id="crear-confirmacion" name="confirmacion" type="password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" bind:value={confirmacionCrear} required minlength={8} maxlength={100} autocomplete="new-password" />
           {#if erroresCrear?.confirmacion}<p class="mt-1 text-xs text-red-600">{erroresCrear.confirmacion}</p>{/if}
         </div>
@@ -361,7 +358,7 @@
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
       <h2 class="text-lg font-semibold text-slate-900">Editar usuario</h2>
-      <p class="mt-1 text-sm text-slate-600">La contraseña no se muestra ni se edita aquí.</p>
+      <p class="mt-1 text-sm text-slate-600">La contrase�a no se muestra ni se edita aqu�.</p>
       <form method="POST" action="?/actualizar" class="mt-4 space-y-4" use:enhance={() => {
         procesandoEditar = true
         return async ({ update }) => { procesandoEditar = false; await update() }
@@ -382,7 +379,7 @@
             <label class="mb-1 block text-sm font-medium text-slate-700" for="editar-rol">Rol</label>
             <select id="editar-rol" name="rol" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" bind:value={rolEditar}>
               <option value="ADMIN">Administrador</option>
-              <option value="FARMACEUTICO">Farmacéutico</option>
+              <option value="FARMACEUTICO">Farmac�utico</option>
               <option value="CAJERO">Cajero</option>
             </select>
             {#if erroresEditar?.rol}<p class="mt-1 text-xs text-red-600">{erroresEditar.rol}</p>{/if}
@@ -412,9 +409,9 @@
 {#if modalResetAbierto && (usuarioReset || form?.id)}
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
-      <h2 class="text-lg font-semibold text-slate-900">Restablecer contraseña</h2>
+      <h2 class="text-lg font-semibold text-slate-900">Restablecer contrase�a</h2>
       <p class="mt-1 text-sm text-slate-600">
-        Usuario: <span class="font-medium text-slate-800">{usuarioReset?.nombre ?? 'Seleccionado'}</span>. Se cerrarán sus sesiones activas.
+        Usuario: <span class="font-medium text-slate-800">{usuarioReset?.nombre ?? 'Seleccionado'}</span>. Se cerrar�n sus sesiones activas.
       </p>
       <form method="POST" action="?/resetPassword" class="mt-4 space-y-4" use:enhance={() => {
         procesandoReset = true
@@ -422,12 +419,12 @@
       }}>
         <input type="hidden" name="id" value={usuarioReset?.id ?? form?.id} />
         <div>
-          <label class="mb-1 block text-sm font-medium text-slate-700" for="reset-password">Nueva contraseña</label>
+          <label class="mb-1 block text-sm font-medium text-slate-700" for="reset-password">Nueva contrase�a</label>
           <input id="reset-password" name="password" type="password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" bind:value={passwordReset} required minlength={8} maxlength={100} autocomplete="new-password" />
           {#if erroresReset?.password}<p class="mt-1 text-xs text-red-600">{erroresReset.password}</p>{/if}
         </div>
         <div>
-          <label class="mb-1 block text-sm font-medium text-slate-700" for="reset-confirmacion">Confirmar contraseña</label>
+          <label class="mb-1 block text-sm font-medium text-slate-700" for="reset-confirmacion">Confirmar contrase�a</label>
           <input id="reset-confirmacion" name="confirmacion" type="password" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" bind:value={confirmacionReset} required minlength={8} maxlength={100} autocomplete="new-password" />
           {#if erroresReset?.confirmacion}<p class="mt-1 text-xs text-red-600">{erroresReset.confirmacion}</p>{/if}
         </div>
@@ -437,7 +434,7 @@
         <div class="flex justify-end gap-3 pt-2">
           <button type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50" onclick={() => { modalResetAbierto = false; usuarioReset = null }}>Cancelar</button>
           <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60" disabled={procesandoReset}>
-            {procesandoReset ? 'Guardando...' : 'Restablecer contraseña'}
+            {procesandoReset ? 'Guardando...' : 'Restablecer contrase�a'}
           </button>
         </div>
       </form>
@@ -451,9 +448,9 @@
       <h2 class="text-lg font-semibold text-slate-900">{usuarioAlternar.activo ? 'Desactivar usuario' : 'Activar usuario'}</h2>
       <p class="mt-2 text-sm text-slate-600">
         {#if usuarioAlternar.activo}
-          ¿Desactivar a <span class="font-medium">{usuarioAlternar.nombre}</span>? El usuario no podrá iniciar sesión y sus sesiones activas se cerrarán.
+          �Desactivar a <span class="font-medium">{usuarioAlternar.nombre}</span>? El usuario no podr� iniciar sesi�n y sus sesiones activas se cerrar�n.
         {:else}
-          ¿Activar a <span class="font-medium">{usuarioAlternar.nombre}</span>?
+          �Activar a <span class="font-medium">{usuarioAlternar.nombre}</span>?
         {/if}
       </p>
       <div class="mt-5 flex justify-end gap-3">

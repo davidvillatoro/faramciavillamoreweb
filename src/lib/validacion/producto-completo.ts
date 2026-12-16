@@ -1,3 +1,4 @@
+import { normalizarTexto } from '#lib/texto.js'
 import { leerTexto, textoONulo } from './campos.js'
 
 export type DatosLoteNuevoFormulario = {
@@ -119,8 +120,8 @@ export function validarProductoCompleto(formData: FormData): {
   datos: DatosProductoCompletoFormulario
   errores: ErroresProductoCompleto
 } {
-  const nombre = leerTexto(formData, 'nombre')
-  const descripcion = leerTexto(formData, 'descripcion')
+  const nombre = normalizarTexto(leerTexto(formData, 'nombre'))
+  const descripcion = normalizarTexto(leerTexto(formData, 'descripcion'))
   const codigo = leerTexto(formData, 'codigo')
   const categoriaId = leerTexto(formData, 'categoriaId')
   const laboratorioId = leerTexto(formData, 'laboratorioId')

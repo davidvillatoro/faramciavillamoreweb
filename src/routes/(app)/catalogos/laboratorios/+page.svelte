@@ -5,11 +5,13 @@
   import Power from 'lucide-svelte/icons/power'
   import BadgeEstado from '#lib/components/BadgeEstado.svelte'
   import Buscador from '#lib/components/Buscador.svelte'
+  import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import CampoTexto from '#lib/components/CampoTexto.svelte'
   import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
   import FormularioModal from '#lib/components/FormularioModal.svelte'
   import { mostrarToast } from '#lib/toast.svelte.js'
+  import { formatearTextoVisible } from '#lib/texto.js'
   import type { PageProps } from './$types'
 
   let { data, form }: PageProps = $props()
@@ -84,7 +86,7 @@
   $effect(() => {
     if (form && 'actualizarAbierto' in form && form.actualizarAbierto) {
       modalEditarAbierto = true
-      nombreEditar = form.nombre ?? ''
+      nombreEditar = formatearTextoVisible(form.nombre) ?? ''
       paisEditar = form.pais ?? ''
       contactoEditar = form.contacto ?? ''
       telefonoEditar = form.telefono ?? ''
@@ -130,9 +132,9 @@
 
   function abrirEditar(laboratorio: Laboratorio): void {
     laboratorioEditando = laboratorio
-    nombreEditar = laboratorio.nombre
-    paisEditar = laboratorio.pais ?? ''
-    contactoEditar = laboratorio.contacto ?? ''
+    nombreEditar = formatearTextoVisible(laboratorio.nombre)
+    paisEditar = formatearTextoVisible(laboratorio.pais)
+    contactoEditar = formatearTextoVisible(laboratorio.contacto)
     telefonoEditar = laboratorio.telefono ?? ''
     emailEditar = laboratorio.email ?? ''
     modalEditarAbierto = true
@@ -180,7 +182,7 @@
       {#snippet barra()}
         <span class="whitespace-nowrap text-sm text-muted-foreground">{data.total} registros activos</span>
         <div class="w-full sm:w-80">
-          <Buscador bind:valor={terminoBusqueda} placeholder="Buscar laboratorio..." />
+          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar laboratorio..." etiqueta="Buscar" />
         </div>
         <label class="flex items-center gap-2 text-sm text-muted-foreground">
           <input
@@ -217,7 +219,7 @@
       {/snippet}
 
       {#snippet fila(laboratorio)}
-        <td class="font-medium">{laboratorio.nombre}</td>
+        <td class="font-medium">{formatearTextoVisible(laboratorio.nombre)}</td>
         <td class="text-muted-foreground">{laboratorio.pais ?? '—'}</td>
         <td class="text-muted-foreground">{laboratorio.contacto ?? '—'}</td>
         <td class="text-muted-foreground">{laboratorio.telefono ?? '—'}</td>

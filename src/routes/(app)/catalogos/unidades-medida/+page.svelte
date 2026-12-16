@@ -5,11 +5,13 @@
   import Power from 'lucide-svelte/icons/power'
   import BadgeEstado from '#lib/components/BadgeEstado.svelte'
   import Buscador from '#lib/components/Buscador.svelte'
+  import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import CampoTexto from '#lib/components/CampoTexto.svelte'
   import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
   import FormularioModal from '#lib/components/FormularioModal.svelte'
   import { mostrarToast } from '#lib/toast.svelte.js'
+  import { formatearTextoVisible } from '#lib/texto.js'
   import type { PageProps } from './$types'
 
   let { data, form }: PageProps = $props()
@@ -90,7 +92,7 @@
   $effect(() => {
     if (form && 'actualizarAbierto' in form && form.actualizarAbierto) {
       modalEditarAbierto = true
-      nombreEditar = form.nombre ?? ''
+      nombreEditar = formatearTextoVisible(form.nombre) ?? ''
       abreviaturaEditar = form.abreviatura ?? ''
       tipoEditar = form.tipo ?? 'UNIDAD'
     }
@@ -130,7 +132,7 @@
 
   function abrirEditar(unidad: UnidadMedida): void {
     unidadEditando = unidad
-    nombreEditar = unidad.nombre
+    nombreEditar = formatearTextoVisible(unidad.nombre)
     abreviaturaEditar = unidad.abreviatura
     tipoEditar = unidad.tipo
     modalEditarAbierto = true
@@ -178,7 +180,7 @@
       {#snippet barra()}
         <span class="whitespace-nowrap text-sm text-muted-foreground">{data.total} registros activos</span>
         <div class="w-full sm:w-80">
-          <Buscador bind:valor={terminoBusqueda} placeholder="Buscar unidad..." />
+          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar unidad..." etiqueta="Buscar" />
         </div>
         <label class="flex items-center gap-2 text-sm text-muted-foreground">
           <input
@@ -213,7 +215,7 @@
       {/snippet}
 
       {#snippet fila(unidad)}
-        <td class="font-medium">{unidad.nombre}</td>
+        <td class="font-medium">{formatearTextoVisible(unidad.nombre)}</td>
         <td>{unidad.abreviatura}</td>
         <td>
           <span

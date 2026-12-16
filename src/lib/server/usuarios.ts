@@ -1,6 +1,8 @@
 ﻿import { randomUUID } from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import { and, asc, count, desc, eq, ilike, ne, or, sql } from 'drizzle-orm'
+import { normalizarTexto } from '#lib/texto.js'
+import { condicionBusquedaFuzzyVariasColumnas, ordenSimilitudBusqueda } from './busqueda.js'
 import { sesiones, usuarios, ventas } from '../../schema.js'
 import { baseDatos } from './db.js'
 
@@ -52,7 +54,7 @@ function normalizarEmail(email: string): string {
 }
 
 function normalizarNombre(nombre: string): string {
-  return nombre.trim()
+  return normalizarTexto(nombre)
 }
 
 async function obtenerUsuarioPorEmail(email: string, excluirId?: string): Promise<{ id: string } | null> {
@@ -77,8 +79,8 @@ export async function listarUsuarios(filtros: FiltrosUsuarios = {}): Promise<Usu
   const busqueda = filtros.busqueda?.trim() ?? ''
 
   if (busqueda) {
-    const patron = `%${busqueda}%`
-    condiciones.push(or(ilike(usuarios.nombre, patron), ilike(usuarios.email, patron)))
+    const condicionBusqueda = condicionBusquedaFuzzyVariasColumnas([usuarios.nombre, usuarios.email], busqueda)
+    if (condicionBusqueda) condiciones.push(condicionBusqueda)
   }
 
   if (filtros.rol && filtros.rol !== 'TODOS') {
@@ -92,12 +94,15 @@ export async function listarUsuarios(filtros: FiltrosUsuarios = {}): Promise<Usu
   }
 
   const where = condiciones.length > 0 ? and(...condiciones) : undefined
+  const orden = busqueda
+    ? [ordenSimilitudBusqueda(usuarios.nombre, busqueda), desc(usuarios.activo), asc(usuarios.nombre), asc(usuarios.email)]
+    : [desc(usuarios.activo), asc(usuarios.nombre), asc(usuarios.email)]
 
   return await baseDatos
     .select(columnasUsuarioSeguro)
     .from(usuarios)
     .where(where)
-    .orderBy(desc(usuarios.activo), asc(usuarios.nombre), asc(usuarios.email))
+    .orderBy(...orden)
 }
 
 export async function obtenerUsuario(id: string): Promise<UsuarioSeguro | null> {

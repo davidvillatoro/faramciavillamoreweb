@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatearTextoVisible } from '#lib/texto.js'
 	import StatCard from '#lib/components/StatCard.svelte'
 	import Boxes from 'lucide-svelte/icons/boxes'
 	import TriangleAlert from 'lucide-svelte/icons/triangle-alert'
@@ -62,7 +63,7 @@
 			<h2 class="text-lg font-semibold">Stock bajo</h2>
 			<div class="mt-4 overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b text-left text-muted-foreground"><th class="py-2 pr-3">Producto</th><th class="py-2 pr-3">Presentación</th><th class="py-2 pr-3">Disponible</th><th class="py-2">Mínimo</th></tr></thead><tbody>
 				{#each data.bajos.slice(0, 30) as fila}
-					<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{fila.producto}</td><td class="py-2 pr-3">{fila.presentacion}</td><td class="py-2 pr-3 text-amber-600 font-medium">{num(fila.disponible)}</td><td class="py-2">{num(fila.stockMinimo)}</td></tr>
+					<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{formatearTextoVisible(fila.producto)}</td><td class="py-2 pr-3">{fila.presentacion}</td><td class="py-2 pr-3 text-amber-600 font-medium">{num(fila.disponible)}</td><td class="py-2">{num(fila.stockMinimo)}</td></tr>
 				{:else}<tr><td colspan="4" class="py-6 text-center text-muted-foreground">No hay productos con stock bajo.</td></tr>{/each}
 			</tbody></table></div>
 		</article>
@@ -71,7 +72,7 @@
 			<p class="text-sm text-muted-foreground">Próximos 7 días / 30 días (con cantidad disponible).</p>
 			<div class="mt-4 overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b text-left text-muted-foreground"><th class="py-2 pr-3">Producto</th><th class="py-2 pr-3">Lote</th><th class="py-2 pr-3">Vence</th><th class="py-2">Disponible</th></tr></thead><tbody>
 				{#each data.proximos30.slice(0, 30) as fila}
-					<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{fila.producto}</td><td class="py-2 pr-3">{fila.numeroLote}</td><td class="py-2 pr-3">{fmtFecha(fila.fechaVencimiento)} <span class="text-xs text-muted-foreground">({fila.diasParaVencer} d)</span></td><td class="py-2">{num(fila.cantidadDisponibleLote)}</td></tr>
+					<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{formatearTextoVisible(fila.producto)}</td><td class="py-2 pr-3">{fila.numeroLote}</td><td class="py-2 pr-3">{fmtFecha(fila.fechaVencimiento)} <span class="text-xs text-muted-foreground">({fila.diasParaVencer} d)</span></td><td class="py-2">{num(fila.cantidadDisponibleLote)}</td></tr>
 				{:else}<tr><td colspan="4" class="py-6 text-center text-muted-foreground">No hay lotes próximos a vencer.</td></tr>{/each}
 			</tbody></table></div>
 		</article>
@@ -82,7 +83,7 @@
 			<h2 class="text-lg font-semibold">Lotes vencidos (con existencia)</h2>
 			<div class="mt-4 overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b text-left text-muted-foreground"><th class="py-2 pr-3">Producto</th><th class="py-2 pr-3">Lote</th><th class="py-2 pr-3">Venció</th><th class="py-2">Disponible</th></tr></thead><tbody>
 				{#each data.vencidos.slice(0, 30) as fila}
-					<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{fila.producto}</td><td class="py-2 pr-3">{fila.numeroLote}</td><td class="py-2 pr-3">{fmtFecha(fila.fechaVencimiento)}</td><td class="py-2">{num(fila.cantidadDisponibleLote)}</td></tr>
+					<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{formatearTextoVisible(fila.producto)}</td><td class="py-2 pr-3">{fila.numeroLote}</td><td class="py-2 pr-3">{fmtFecha(fila.fechaVencimiento)}</td><td class="py-2">{num(fila.cantidadDisponibleLote)}</td></tr>
 				{:else}<tr><td colspan="4" class="py-6 text-center text-muted-foreground">No hay lotes vencidos con existencia.</td></tr>{/each}
 			</tbody></table></div>
 		</article>
@@ -90,7 +91,7 @@
 			<h2 class="text-lg font-semibold">Orden FEFO (sugerido)</h2>
 			<div class="mt-4 overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b text-left text-muted-foreground"><th class="py-2 pr-3">Producto</th><th class="py-2 pr-3">Lote</th><th class="py-2 pr-3">Vence</th><th class="py-2">Disponible</th></tr></thead><tbody>
 				{#each data.fefo.slice(0, 30) as fila}
-					<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{fila.producto}</td><td class="py-2 pr-3">{fila.numeroLote}</td><td class="py-2 pr-3">{fmtFecha(fila.fechaVencimiento)}</td><td class="py-2">{num(fila.cantidadDisponibleLote)}</td></tr>
+					<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{formatearTextoVisible(fila.producto)}</td><td class="py-2 pr-3">{fila.numeroLote}</td><td class="py-2 pr-3">{fmtFecha(fila.fechaVencimiento)}</td><td class="py-2">{num(fila.cantidadDisponibleLote)}</td></tr>
 				{:else}<tr><td colspan="4" class="py-6 text-center text-muted-foreground">Sin lotes disponibles.</td></tr>{/each}
 			</tbody></table></div>
 		</article>
@@ -101,7 +102,7 @@
 		<p class="text-sm text-muted-foreground">Incluye disponibles, mínimo y valor (si hay costo).</p>
 		<div class="mt-4 overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b text-left text-muted-foreground"><th class="py-2 pr-3">Producto</th><th class="py-2 pr-3">Presentación</th><th class="py-2 pr-3">Disponible</th><th class="py-2 pr-3">Mínimo</th>{#if data.puedeVerCostos}<th class="py-2 pr-3">Valor costo</th><th class="py-2">Valor venta</th>{/if}</tr></thead><tbody>
 			{#each data.porPresentacion.filter((p) => !p.esServicio).slice(0, 60) as fila}
-				<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{fila.producto}</td><td class="py-2 pr-3">{fila.presentacion}</td><td class="py-2 pr-3">{num(fila.disponible)}</td><td class="py-2 pr-3">{num(fila.stockMinimo)}</td>{#if data.puedeVerCostos}<td class="py-2 pr-3">{moneda(fila.valorCosto)}</td><td class="py-2">{moneda(fila.valorVentaPotencial)}</td>{/if}</tr>
+				<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{formatearTextoVisible(fila.producto)}</td><td class="py-2 pr-3">{fila.presentacion}</td><td class="py-2 pr-3">{num(fila.disponible)}</td><td class="py-2 pr-3">{num(fila.stockMinimo)}</td>{#if data.puedeVerCostos}<td class="py-2 pr-3">{moneda(fila.valorCosto)}</td><td class="py-2">{moneda(fila.valorVentaPotencial)}</td>{/if}</tr>
 			{:else}<tr><td colspan={data.puedeVerCostos ? 6 : 4} class="py-6 text-center text-muted-foreground">Sin datos.</td></tr>{/each}
 		</tbody></table></div>
 	</article>

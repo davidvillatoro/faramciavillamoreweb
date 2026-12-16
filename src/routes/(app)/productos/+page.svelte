@@ -6,6 +6,7 @@
   import Power from 'lucide-svelte/icons/power'
   import BadgeEstado from '#lib/components/BadgeEstado.svelte'
   import Buscador from '#lib/components/Buscador.svelte'
+  import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import BuscadorProductos from '#lib/components/BuscadorProductos.svelte'
   import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
@@ -13,6 +14,7 @@
   import ProductoCompletoForm from '#lib/components/ProductoCompletoForm.svelte'
   import { mapearPresentacionesEstado } from '#lib/presentaciones-estado.js'
   import { mostrarToast } from '#lib/toast.svelte.js'
+  import { formatearTextoVisible } from '#lib/texto.js'
   import type { PageProps } from './$types'
 
   let { data, form }: PageProps = $props()
@@ -211,7 +213,7 @@
     >
       {#snippet barra()}
         <div class="w-full sm:w-64">
-          <Buscador bind:valor={terminoBusqueda} placeholder="Buscar producto…" />
+          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar producto�" etiqueta="Buscar producto" />
         </div>
         <label class="flex items-center gap-2 text-sm text-muted-foreground">
           <input
@@ -255,7 +257,7 @@
         >
           <option value="">Todas</option>
           {#each data.categorias as categoria (categoria.id)}
-            <option value={categoria.id}>{categoria.nombre}</option>
+            <option value={categoria.id}>{formatearTextoVisible(categoria.nombre)}</option>
           {/each}
         </select>
         <select
@@ -267,7 +269,7 @@
         >
           <option value="">Todos</option>
           {#each data.laboratorios as laboratorio (laboratorio.id)}
-            <option value={laboratorio.id}>{laboratorio.nombre}</option>
+            <option value={laboratorio.id}>{formatearTextoVisible(laboratorio.nombre)}</option>
           {/each}
         </select>
         <select
@@ -296,7 +298,7 @@
       {/snippet}
 
       {#snippet fila(producto)}
-        <td class="font-medium">{producto.nombre}</td>
+        <td class="font-medium">{formatearTextoVisible(producto.nombre)}</td>
         <td class="text-muted-foreground">{producto.codigo ?? '—'}</td>
         <td class="text-muted-foreground">{buscarCategoria(producto.categoriaId)}</td>
         <td class="text-muted-foreground">{buscarLaboratorio(producto.laboratorioId)}</td>

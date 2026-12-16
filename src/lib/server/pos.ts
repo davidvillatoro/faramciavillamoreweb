@@ -1,4 +1,5 @@
 import { and, asc, eq, gt, gte, ilike, inArray, lt, or, sql, type SQL } from 'drizzle-orm'
+import { condicionBusquedaFuzzy, condicionBusquedaFuzzyVariasColumnas, normalizarTerminoBusqueda } from './busqueda.js'
 import {
   categorias,
   componentes,
@@ -74,10 +75,6 @@ type FilaProductoPOS = {
   abreviaturaTipoPresentacion: string | null
   unidadMedida: string | null
   abreviaturaUnidadMedida: string | null
-}
-
-function escaparPatronBusqueda(termino: string): string {
-  return `%${termino.replace(/[\\%_]/g, (caracter) => `\\${caracter}`)}%`
 }
 
 function normalizarBusqueda(busqueda: string | undefined): string {
@@ -317,7 +314,11 @@ export async function buscarProductosPOS(
   const condiciones: SQL[] = [eq(productos.activo, true)]
 
   if (termino !== '') {
-    const patron = escaparPatronBusqueda(termino)
+        const terminoPreparado = normalizarTerminoBusqueda(termino)
+    const patronCodigoBarras = `%${terminoPreparado}%`
+    const condicionNombreCodigo = condicionBusquedaFuzzyVariasColumnas([productos.nombre, productos.codigo], termino)
+    const condicionCategoria = condicionBusquedaFuzzy(categorias.nombre, termino)
+    const condicionLaboratorio = condicionBusquedaFuzzy(laboratorios.nombre, termino)
     const idsCoincidentes = await baseDatos
       .select({ id: productos.id })
       .from(productos)
@@ -334,11 +335,10 @@ export async function buscarProductosPOS(
         and(
           eq(productos.activo, true),
           or(
-            ilike(productos.nombre, patron),
-            ilike(productos.codigo, patron),
-            ilike(presentacionesProducto.codigoBarras, patron),
-            ilike(categorias.nombre, patron),
-            ilike(laboratorios.nombre, patron),
+            condicionNombreCodigo,
+            ilike(presentacionesProducto.codigoBarras, patronCodigoBarras),
+            condicionCategoria,
+            condicionLaboratorio,
           ),
         ),
       )
@@ -349,8 +349,7 @@ export async function buscarProductosPOS(
       return []
     }
 
-    condiciones.push(inArray(productos.id, ids))
-  }
+    condiciones.push(inArray(productos.id, ids))  }
 
   return consultarProductosPOS(and(...condiciones), limite)
 }

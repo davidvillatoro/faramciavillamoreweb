@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatearTextoVisible } from '#lib/texto.js'
 	import type { Recibo } from '#lib/server/recibos.js'
 
 	let { recibo }: { recibo: Recibo } = $props()
@@ -37,7 +38,9 @@
 		return mapa[estado] ?? estado
 	}
 
-	const receptorNombre = $derived(venta.nombreReceptor ?? venta.cliente ?? 'Consumidor final')
+	const receptorNombre = $derived(
+		formatearTextoVisible(venta.nombreReceptor ?? venta.cliente ?? '') || 'Consumidor final'
+	)
 	const receptorNit = $derived(venta.nitReceptor ?? 'CF')
 	const hayFel = $derived(
 		Boolean(venta.felUuid || venta.felNumeroAutorizacion || venta.felFechaCertificacion || venta.felEstado),
@@ -84,11 +87,11 @@
 				<p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Cliente / receptor</p>
 				<p class="mt-1 font-medium">{receptorNombre}</p>
 				<p class="text-slate-600">NIT: {receptorNit}</p>
-				<p class="text-slate-600">{venta.direccionReceptor ?? 'Sin dirección'}</p>
+				<p class="text-slate-600">{formatearTextoVisible(venta.direccionReceptor) || 'Sin dirección'}</p>
 			</div>
 			<div class="rounded-lg bg-slate-50 p-3 print:bg-transparent print:p-0">
 				<p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Detalle</p>
-				<p class="mt-1"><span class="text-slate-600">Atendió:</span> <span class="font-medium">{venta.usuario ?? '—'}</span></p>
+				<p class="mt-1"><span class="text-slate-600">Atendió:</span> <span class="font-medium">{formatearTextoVisible(venta.usuario) || '—'}</span></p>
 				<p><span class="text-slate-600">Método:</span> <span class="font-medium">{etiquetaMetodo(venta.metodoPago)}</span></p>
 				<p><span class="text-slate-600">Correlativo:</span> <span class="font-medium">{venta.numero}</span></p>
 			</div>
@@ -121,9 +124,9 @@
 					{#each recibo.items as item (item.id)}
 						<tr class="border-b border-slate-200 align-top">
 							<td class="py-2 pr-2">
-								<p class="font-medium">{item.producto}</p>
+								<p class="font-medium">{formatearTextoVisible(item.producto)}</p>
 								<p class="text-xs text-slate-500">
-									{[item.presentacion, item.unidad].filter(Boolean).join(' · ')}
+									{[formatearTextoVisible(item.presentacion), item.unidad].filter(Boolean).join(' · ')}
 									{#if item.numeroLote}
 										<span> · Lote: {item.numeroLote}</span>
 									{:else if item.loteId}

@@ -1,3 +1,5 @@
+import { normalizarTextoOpcional } from '#lib/texto.js';
+
 export type MetodoPagoVenta = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA' | 'MIXTO'
 export type MetodoPagoMixto = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA'
 
@@ -53,7 +55,7 @@ function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null
 }
 
-function normalizarTextoOpcional(valor: unknown): string | null {
+function leerTextoOpcional(valor: unknown): string | null {
   if (typeof valor !== 'string') return null
   const texto = valor.trim()
   return texto === '' ? null : texto
@@ -120,7 +122,7 @@ export function validarCrearVentaInput(
       throw new Error(`El ítem ${indice + 1} no es válido.`)
     }
 
-    const presentacionId = normalizarTextoOpcional(item.presentacionId)
+    const presentacionId = leerTextoOpcional(item.presentacionId)
     if (!presentacionId) {
       throw new Error(`La presentación del ítem ${indice + 1} es obligatoria.`)
     }
@@ -170,10 +172,10 @@ export function validarCrearVentaInput(
   }
 
   return {
-    clienteId: normalizarTextoOpcional(entrada.clienteId) ?? undefined,
-    nitReceptor: normalizarTextoOpcional(entrada.nitReceptor) ?? undefined,
-    nombreReceptor: normalizarTextoOpcional(entrada.nombreReceptor) ?? undefined,
-    direccionReceptor: normalizarTextoOpcional(entrada.direccionReceptor) ?? undefined,
+    clienteId: leerTextoOpcional(entrada.clienteId) ?? undefined,
+    nitReceptor: leerTextoOpcional(entrada.nitReceptor) ?? undefined,
+    nombreReceptor: normalizarTextoOpcional(typeof entrada.nombreReceptor === 'string' ? entrada.nombreReceptor : null) ?? undefined,
+    direccionReceptor: normalizarTextoOpcional(typeof entrada.direccionReceptor === 'string' ? entrada.direccionReceptor : null) ?? undefined,
     descuento,
     metodoPago,
     efectivoRecibido,

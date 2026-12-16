@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatearTextoVisible } from '#lib/texto.js'
   import { enhance } from '$app/forms'
   import { untrack } from 'svelte'
   import Pencil from 'lucide-svelte/icons/pencil'
@@ -184,7 +185,7 @@
 <div class="space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
     <div>
-      <h2 class="text-lg font-semibold text-foreground">{data.producto.nombre}</h2>
+      <h2 class="text-lg font-semibold text-foreground">{formatearTextoVisible(data.producto.nombre)}</h2>
       <p class="mt-1 text-sm text-muted-foreground">
         {data.producto.codigo ?? 'Sin código'}
       </p>
@@ -450,7 +451,7 @@
       unidades={data.unidades}
       componentes={data.componentes}
       productoInicial={{
-        nombre: data.producto.nombre,
+        nombre: formatearTextoVisible(data.producto.nombre),
         descripcion: data.producto.descripcion,
         codigo: data.producto.codigo,
         categoriaId: data.producto.categoriaId,

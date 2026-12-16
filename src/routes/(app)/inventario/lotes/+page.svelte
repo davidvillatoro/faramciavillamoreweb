@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { formatearTextoVisible } from '#lib/texto.js'
   import { enhance } from '$app/forms'
   import { tick } from 'svelte'
   import Plus from 'lucide-svelte/icons/plus'
   import Power from 'lucide-svelte/icons/power'
   import BadgeEstado from '#lib/components/BadgeEstado.svelte'
   import Buscador from '#lib/components/Buscador.svelte'
+  import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
   import EntradaInventarioModal from '#lib/components/EntradaInventarioModal.svelte'
   import { mostrarToast } from '#lib/toast.svelte.js'
@@ -139,7 +141,7 @@
     >
       {#snippet barra()}
         <div class="w-full sm:w-64">
-          <Buscador bind:valor={terminoBusqueda} placeholder="Buscar lote o producto…" />
+          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar lote o producto…" etiqueta="Buscar" />
         </div>
         <select
           name="productoId"
@@ -150,7 +152,7 @@
         >
           <option value="">Todos los productos</option>
           {#each data.productos as producto (producto.id)}
-            <option value={producto.id}>{producto.nombre}</option>
+            <option value={producto.id}>{formatearTextoVisible(producto.nombre)}</option>
           {/each}
         </select>
         <select

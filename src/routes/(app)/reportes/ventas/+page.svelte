@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatearTextoVisible } from '#lib/texto.js'
 	import StatCard from '#lib/components/StatCard.svelte'
 	import Receipt from 'lucide-svelte/icons/receipt'
 	import BadgeDollarSign from 'lucide-svelte/icons/badge-dollar-sign'

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatearTextoVisible } from '#lib/texto.js'
 	import type { PageProps } from './$types'
 	let { data }: PageProps = $props()
 	const moneda = (v: number) => new Intl.NumberFormat('es-GT', { style: 'currency', currency: 'GTQ' }).format(v ?? 0)
@@ -55,7 +56,7 @@
 					<thead><tr class="border-b text-left text-muted-foreground"><th class="py-2 pr-3">Producto</th><th class="py-2 pr-3">Presentación</th><th class="py-2 pr-3">Cantidad</th><th class="py-2 pr-3">Subtotal</th><th class="py-2 pr-3">Descuento</th><th class="py-2 pr-3">Total</th><th class="py-2">Ventas</th></tr></thead>
 					<tbody>
 						{#each filas as fila}
-							<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{fila.producto}</td><td class="py-2 pr-3 text-muted-foreground">{fila.presentacion}</td><td class="py-2 pr-3">{num(fila.cantidad)}</td><td class="py-2 pr-3">{moneda(fila.subtotal)}</td><td class="py-2 pr-3">{moneda(fila.descuento)}</td><td class="py-2 pr-3">{moneda(fila.total)}</td><td class="py-2">{num(fila.numeroVentas)}</td></tr>
+							<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{formatearTextoVisible(fila.producto)}</td><td class="py-2 pr-3 text-muted-foreground">{fila.presentacion}</td><td class="py-2 pr-3">{num(fila.cantidad)}</td><td class="py-2 pr-3">{moneda(fila.subtotal)}</td><td class="py-2 pr-3">{moneda(fila.descuento)}</td><td class="py-2 pr-3">{moneda(fila.total)}</td><td class="py-2">{num(fila.numeroVentas)}</td></tr>
 						{:else}
 							<tr><td colspan="7" class="py-6 text-center text-muted-foreground">Sin datos.</td></tr>
 						{/each}
@@ -73,7 +74,7 @@
 			<h2 class="text-lg font-semibold">Ventas por categoría</h2>
 			<div class="mt-4 overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b text-left text-muted-foreground"><th class="py-2 pr-3">Categoría</th><th class="py-2 pr-3">Cantidad</th><th class="py-2 pr-3">Total</th><th class="py-2">Ventas</th></tr></thead><tbody>
 				{#each data.porCategoria as fila}
-					<tr class="border-b last:border-0"><td class="py-2 pr-3">{fila.nombre}</td><td class="py-2 pr-3">{num(fila.cantidad)}</td><td class="py-2 pr-3">{moneda(fila.total)}</td><td class="py-2">{num(fila.numeroVentas)}</td></tr>
+					<tr class="border-b last:border-0"><td class="py-2 pr-3">{formatearTextoVisible(fila.nombre)}</td><td class="py-2 pr-3">{num(fila.cantidad)}</td><td class="py-2 pr-3">{moneda(fila.total)}</td><td class="py-2">{num(fila.numeroVentas)}</td></tr>
 				{:else}<tr><td colspan="4" class="py-6 text-center text-muted-foreground">Sin datos.</td></tr>{/each}
 			</tbody></table></div>
 		</article>
@@ -81,7 +82,7 @@
 			<h2 class="text-lg font-semibold">Ventas por laboratorio</h2>
 			<div class="mt-4 overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b text-left text-muted-foreground"><th class="py-2 pr-3">Laboratorio</th><th class="py-2 pr-3">Cantidad</th><th class="py-2 pr-3">Total</th><th class="py-2">Ventas</th></tr></thead><tbody>
 				{#each data.porLaboratorio as fila}
-					<tr class="border-b last:border-0"><td class="py-2 pr-3">{fila.nombre}</td><td class="py-2 pr-3">{num(fila.cantidad)}</td><td class="py-2 pr-3">{moneda(fila.total)}</td><td class="py-2">{num(fila.numeroVentas)}</td></tr>
+					<tr class="border-b last:border-0"><td class="py-2 pr-3">{formatearTextoVisible(fila.nombre)}</td><td class="py-2 pr-3">{num(fila.cantidad)}</td><td class="py-2 pr-3">{moneda(fila.total)}</td><td class="py-2">{num(fila.numeroVentas)}</td></tr>
 				{:else}<tr><td colspan="4" class="py-6 text-center text-muted-foreground">Sin datos.</td></tr>{/each}
 			</tbody></table></div>
 		</article>
@@ -95,7 +96,7 @@
 				<h3 class="mb-2 text-sm font-medium">Por presentación</h3>
 				<table class="w-full text-sm"><thead><tr class="border-b text-left text-muted-foreground"><th class="py-2 pr-3">Producto</th><th class="py-2 pr-3">Presentación</th><th class="py-2 pr-3">Cantidad</th><th class="py-2">Total</th></tr></thead><tbody>
 					{#each data.porPresentacion.slice(0, 30) as fila}
-						<tr class="border-b last:border-0"><td class="py-2 pr-3">{fila.producto}</td><td class="py-2 pr-3">{fila.presentacion}</td><td class="py-2 pr-3">{num(fila.cantidad)}</td><td class="py-2">{moneda(fila.total)}</td></tr>
+						<tr class="border-b last:border-0"><td class="py-2 pr-3">{formatearTextoVisible(fila.producto)}</td><td class="py-2 pr-3">{fila.presentacion}</td><td class="py-2 pr-3">{num(fila.cantidad)}</td><td class="py-2">{moneda(fila.total)}</td></tr>
 					{:else}<tr><td colspan="4" class="py-6 text-center text-muted-foreground">Sin datos.</td></tr>{/each}
 				</tbody></table>
 			</div>
@@ -103,7 +104,7 @@
 				<h3 class="mb-2 text-sm font-medium">Por lote</h3>
 				<table class="w-full text-sm"><thead><tr class="border-b text-left text-muted-foreground"><th class="py-2 pr-3">Producto</th><th class="py-2 pr-3">Lote</th><th class="py-2 pr-3">Cantidad</th><th class="py-2">Total</th></tr></thead><tbody>
 					{#each data.porLote.slice(0, 30) as fila}
-						<tr class="border-b last:border-0"><td class="py-2 pr-3">{fila.producto}</td><td class="py-2 pr-3">{fila.numeroLote}</td><td class="py-2 pr-3">{num(fila.cantidad)}</td><td class="py-2">{moneda(fila.total)}</td></tr>
+						<tr class="border-b last:border-0"><td class="py-2 pr-3">{formatearTextoVisible(fila.producto)}</td><td class="py-2 pr-3">{fila.numeroLote}</td><td class="py-2 pr-3">{num(fila.cantidad)}</td><td class="py-2">{moneda(fila.total)}</td></tr>
 					{:else}<tr><td colspan="4" class="py-6 text-center text-muted-foreground">Sin datos.</td></tr>{/each}
 				</tbody></table>
 			</div>
@@ -117,7 +118,7 @@
 			<table class="w-full text-sm"><thead><tr class="border-b text-left text-muted-foreground"><th class="py-2 pr-3">Producto</th><th class="py-2 pr-3">Presentación</th><th class="py-2">Categoría</th></tr></thead>
 			<tbody>
 				{#each data.sinMovimiento.slice(0, 50) as fila}
-					<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{fila.producto}</td><td class="py-2 pr-3">{fila.presentacion}</td><td class="py-2 text-muted-foreground">{fila.categoria ?? '—'}</td></tr>
+					<tr class="border-b last:border-0"><td class="py-2 pr-3 font-medium">{formatearTextoVisible(fila.producto)}</td><td class="py-2 pr-3">{fila.presentacion}</td><td class="py-2 text-muted-foreground">{fila.categoria ?? '—'}</td></tr>
 				{:else}<tr><td colspan="3" class="py-6 text-center text-muted-foreground">Todos los productos tuvieron movimiento en el período.</td></tr>{/each}
 			</tbody></table>
 		</div>

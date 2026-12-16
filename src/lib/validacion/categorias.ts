@@ -1,4 +1,4 @@
-import { errorNombre, leerTexto, textoONulo } from './campos.js'
+import { errorNombre, leerTextoNormalizado, textoNormalizadoONulo } from './campos.js'
 
 export type DatosCategoria = {
   nombre: string
@@ -12,8 +12,8 @@ export function validarCategoria(formData: FormData): {
   errores: ErroresCategoria
 } {
   const datos: DatosCategoria = {
-    nombre: leerTexto(formData, 'nombre'),
-    descripcion: textoONulo(formData, 'descripcion'),
+    nombre: leerTextoNormalizado(formData, 'nombre'),
+    descripcion: textoNormalizadoONulo(formData, 'descripcion'),
   }
 
   const errores: ErroresCategoria = {}

@@ -1,4 +1,5 @@
 import { and, asc, eq, ilike, or, type SQL } from 'drizzle-orm'
+import { condicionBusquedaFuzzyVariasColumnas, ordenSimilitudBusqueda } from './busqueda.js'
 import { clientes } from '../../schema.js'
 import { baseDatos } from './db.js'
 
@@ -10,24 +11,21 @@ export type ClientePOS = {
   direccion: string | null
 }
 
-function escaparPatronBusqueda(termino: string): string {
-  return `%${termino.replace(/[\\%_]/g, (caracter) => `\\${caracter}`)}%`
-}
-
 export async function listarClientesActivos(busqueda = ''): Promise<ClientePOS[]> {
   const termino = busqueda.trim()
   const condiciones: SQL[] = [eq(clientes.activo, true)]
 
   if (termino !== '') {
-    const patron = escaparPatronBusqueda(termino)
-    condiciones.push(
-      or(
-        ilike(clientes.nombre, patron),
-        ilike(clientes.cedula, patron),
-        ilike(clientes.telefono, patron),
-      )!,
+    const condicionBusqueda = condicionBusquedaFuzzyVariasColumnas(
+      [clientes.nombre, clientes.cedula, clientes.telefono],
+      termino
     )
+    if (condicionBusqueda) condiciones.push(condicionBusqueda)
   }
+
+  const orden = termino !== ''
+    ? [ordenSimilitudBusqueda(clientes.nombre, termino), asc(clientes.nombre)]
+    : [asc(clientes.nombre)]
 
   return baseDatos
     .select({
@@ -39,6 +37,6 @@ export async function listarClientesActivos(busqueda = ''): Promise<ClientePOS[]
     })
     .from(clientes)
     .where(and(...condiciones))
-    .orderBy(asc(clientes.nombre))
+    .orderBy(...orden)
     .limit(50)
 }

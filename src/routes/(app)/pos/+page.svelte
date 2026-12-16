@@ -1,5 +1,7 @@
 ﻿<script lang="ts">
   import { enhance } from '$app/forms'
+  import { goto } from '$app/navigation'
+  import { page } from '$app/state'
   import ChevronDown from 'lucide-svelte/icons/chevron-down'
   import Minus from 'lucide-svelte/icons/minus'
   import Plus from 'lucide-svelte/icons/plus'
@@ -11,6 +13,7 @@
   import CobroModal from '#lib/components/pos/CobroModal.svelte'
   import { crearCarrito } from '#lib/components/pos/carrito.svelte.js'
   import { mostrarToast } from '#lib/toast.svelte.js'
+  import { formatearTextoVisible } from '#lib/texto.js'
   import type { PresentacionPOS, ProductoPOS } from '#lib/server/pos.js'
   import type { ActionData, PageData } from './$types'
 
@@ -29,6 +32,48 @@
   let formularioVenta: HTMLFormElement | null = $state(null)
   let payloadVenta = $state('')
   let panelClienteAbierto = $state(false)
+  let terminoBusquedaPos = $state('')
+  let sugerenciasAbiertas = $state(false)
+  let temporizadorBusqueda: ReturnType<typeof setTimeout> | undefined
+
+  $effect(() => {
+    terminoBusquedaPos = data.busqueda
+  })
+
+  function buscarEnPos(termino: string): void {
+    clearTimeout(temporizadorBusqueda)
+    temporizadorBusqueda = setTimeout(async () => {
+      const valor = termino.trim()
+      const actual = (page.url.searchParams.get('q') ?? '').trim()
+      if (valor === actual) return
+      const url = new URL(page.url.href)
+      if (valor === '') url.searchParams.delete('q')
+      else url.searchParams.set('q', valor)
+      url.searchParams.delete('pagina')
+      await goto(`${url.pathname}${url.search}`, { replace: true, reset: false })
+    }, 300)
+  }
+
+  function alBuscarPos(evento: Event): void {
+    terminoBusquedaPos = (evento.currentTarget as HTMLInputElement).value
+    sugerenciasAbiertas = true
+    buscarEnPos(terminoBusquedaPos)
+  }
+
+  function limpiarBusquedaPos(): void {
+    clearTimeout(temporizadorBusqueda)
+    terminoBusquedaPos = ''
+    sugerenciasAbiertas = false
+    const url = new URL(page.url.href)
+    url.searchParams.delete('q')
+    url.searchParams.delete('pagina')
+    void goto(`${url.pathname}${url.search}`, { replace: true, reset: false })
+  }
+
+  function seleccionarSugerencia(producto: ProductoPOS, presentacion: PresentacionPOS): void {
+    agregarAlCarrito(producto, presentacion)
+    sugerenciasAbiertas = false
+  }
 
   const clienteSeleccionado = $derived(data.clientes.find((cliente) => cliente.id === clienteId) ?? null)
   const filasProductos = $derived(
@@ -52,7 +97,7 @@
 
   function agregarAlCarrito(producto: ProductoPOS, presentacion: PresentacionPOS): void {
     if (estaVencido(producto, presentacion)) {
-      mostrarToast(`El producto "${producto.nombre}" ya está vencido y no se puede vender.`, 'error')
+      mostrarToast(`El producto "${formatearTextoVisible(producto.nombre)}" ya está vencido y no se puede vender.`, 'error')
       return
     }
 
@@ -64,8 +109,8 @@
     const agregado = carrito.agregarItem({
       productoId: producto.id,
       presentacionId: presentacion.id,
-      nombreProducto: producto.nombre,
-      nombrePresentacion: `${presentacion.tipoPresentacion} (${presentacion.abreviaturaUnidadMedida})`,
+      nombreProducto: formatearTextoVisible(producto.nombre),
+      nombrePresentacion: `${formatearTextoVisible(presentacion.tipoPresentacion)} (${presentacion.abreviaturaUnidadMedida})`,
       codigoBarras: presentacion.codigoBarras,
       esServicio: producto.esServicio,
       requiereReceta: producto.requiereReceta,
@@ -153,24 +198,51 @@
     </div>
 
     <div class="flex w-full flex-col gap-2 sm:flex-row xl:w-auto xl:items-center">
-      <form method="GET" class="flex w-full flex-col gap-2 sm:flex-row xl:w-[420px]">
+            <div class="relative w-full xl:w-[420px]">
         <label class="relative block w-full">
           <Search size={16} class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
             name="q"
-            value={data.busqueda}
-            placeholder="Buscar producto o código..."
-            class="w-full rounded-xl border bg-card py-2.5 pl-9 pr-3 text-sm shadow-sm outline-none ring-ring transition focus-visible:ring-2"
+            value={terminoBusquedaPos}
+            oninput={alBuscarPos}
+            onfocus={() => (sugerenciasAbiertas = true)}
+            placeholder="Buscar producto"
+            autocomplete="off"
+            class="w-full rounded-xl border bg-card py-2.5 pl-9 pr-9 text-sm shadow-sm outline-none ring-ring transition focus-visible:ring-2"
           />
+          {#if terminoBusquedaPos !== ''}
+            <button type="button" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-accent" onclick={limpiarBusquedaPos} aria-label="Limpiar b�squeda">
+              �
+            </button>
+          {/if}
         </label>
-        <button
-          type="submit"
-          class="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition hover:opacity-90"
-        >
-          Buscar
-        </button>
-      </form>
+
+        {#if sugerenciasAbiertas && terminoBusquedaPos.trim() !== ''}
+          <div class="absolute z-30 mt-2 max-h-80 w-full overflow-auto rounded-xl border bg-card shadow-lg">
+            {#if filasProductos.length === 0}
+              <p class="px-3 py-3 text-sm text-muted-foreground">No se encontraron productos.</p>
+            {:else}
+              {#each filasProductos.slice(0, 8) as fila (`${fila.producto.id}-${fila.presentacion.id}`)}
+                <button
+                  type="button"
+                  class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm transition hover:bg-accent"
+                  onclick={() => seleccionarSugerencia(fila.producto, fila.presentacion)}
+                >
+                  <div class="min-w-0">
+                    <p class="truncate font-medium">{formatearTextoVisible(fila.producto.nombre)}</p>
+                    <p class="truncate text-xs text-muted-foreground">
+                      {formatearTextoVisible(fila.presentacion.tipoPresentacion)} � {fila.presentacion.abreviaturaUnidadMedida}
+                      {#if fila.producto.codigo} � {fila.producto.codigo}{/if}
+                    </p>
+                  </div>
+                  <span class="shrink-0 text-xs font-semibold">Q {fila.presentacion.precioVenta.toFixed(2)}</span>
+                </button>
+              {/each}
+            {/if}
+          </div>
+        {/if}
+      </div>
 
       <button
         type="button"
@@ -249,7 +321,7 @@
                   <td class="px-4 py-3 min-w-[220px]">
                     <div class="flex flex-col gap-1">
                       <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
-                        <span class="whitespace-normal break-words font-medium leading-snug text-foreground">{fila.producto.nombre}</span>
+                        <span class="whitespace-normal break-words font-medium leading-snug text-foreground">{formatearTextoVisible(fila.producto.nombre)}</span>
                         {#if fila.producto.requiereReceta}
                           <span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Receta</span>
                         {/if}
@@ -258,10 +330,10 @@
                         {/if}
                       </div>
                       <span class="whitespace-normal break-words text-xs text-muted-foreground">
-                        {[fila.producto.categoriaNombre, fila.producto.componentes[0]].filter(Boolean).join(' · ') || 'Sin categoría'}
+                        {[formatearTextoVisible(fila.producto.categoriaNombre), formatearTextoVisible(fila.producto.componentes[0])].filter(Boolean).join(' · ') || 'Sin categoría'}
                       </span>
                       {#if fila.producto.componentes[1]}
-                        <span class="whitespace-normal break-words text-xs text-muted-foreground">{fila.producto.componentes[1]}</span>
+                        <span class="whitespace-normal break-words text-xs text-muted-foreground">{formatearTextoVisible(fila.producto.componentes[1])}</span>
                       {/if}
                     </div>
                   </td>
@@ -271,7 +343,7 @@
                         {fila.presentacion.abreviaturaTipoPresentacion}
                       </span>
                       <span class="text-muted-foreground">
-                        {fila.presentacion.tipoPresentacion} · {fila.presentacion.abreviaturaUnidadMedida}
+                        {formatearTextoVisible(fila.presentacion.tipoPresentacion)} · {fila.presentacion.abreviaturaUnidadMedida}
                       </span>
                     </div>
                   </td>
@@ -288,7 +360,7 @@
                       type="button"
                       class="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                       onclick={() => agregarAlCarrito(fila.producto, fila.presentacion)}
-                      aria-label={`Agregar ${fila.producto.nombre} ${fila.presentacion.tipoPresentacion}`}
+                      aria-label={`Agregar ${formatearTextoVisible(fila.producto.nombre)} ${formatearTextoVisible(fila.presentacion.tipoPresentacion)}`}
                       disabled={estaAgotado(fila.producto, fila.presentacion)}
                     >
                       <Plus size={15} />
