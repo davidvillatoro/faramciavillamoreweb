@@ -1,6 +1,6 @@
 # SPEC 07 — Reportes y exportación
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 05
 > **Fecha:** 2026-12-11
 > **Objetivo:** Ofrecer reportes operativos de ventas, productos, inventario, usuarios y clientes, con filtros y exportación a CSV y XLSX.

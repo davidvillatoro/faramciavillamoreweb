@@ -1,11 +1,27 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, desc, eq, gt, gte, inArray, sql } from 'drizzle-orm'
 import {
+  and,
+  asc,
+  countDistinct,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
+import {
+  clientes,
   inventarios,
   lotes,
   pagos,
   presentacionesProducto,
   productos,
+  usuarios,
   ventaItems,
   ventas,
 } from '../../schema.js'
@@ -447,4 +463,179 @@ export async function anularVenta(ventaId: string): Promise<{ id: string; estado
 
     return { id: ventaAnulada.id, estado: 'ANULADA' }
   })
+}
+
+export type FiltrosVentas = {
+  busqueda?: string
+  fechaInicio?: Date
+  fechaFin?: Date
+  numero?: number
+  clienteId?: string
+  usuarioId?: string
+  metodoPago?: 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA' | 'MIXTO'
+  estado?: 'COMPLETADA' | 'ANULADA' | 'PENDIENTE' | 'FACTURADA'
+  totalMin?: number
+  totalMax?: number
+  pagina?: number
+  porPagina?: number
+  ordenarPor?: 'fecha' | 'numero' | 'total'
+  direccionOrden?: 'asc' | 'desc'
+}
+
+export type VentaListado = {
+  id: string
+  numero: number
+  fecha: Date
+  total: number
+  subtotal: number
+  descuento: number
+  metodoPago: 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA' | 'MIXTO' | 'CREDITO'
+  estado: 'COMPLETADA' | 'ANULADA' | 'PENDIENTE' | 'FACTURADA'
+  cliente: string | null
+  usuario: string
+  nitReceptor: string | null
+  nombreReceptor: string | null
+}
+
+export type ResultadoListadoVentas = {
+  filas: VentaListado[]
+  total: number
+  pagina: number
+  porPagina: number
+  totalPaginas: number
+}
+
+export async function listarVentas(filtros: FiltrosVentas = {}): Promise<ResultadoListadoVentas> {
+  const pagina = Math.max(1, Math.trunc(filtros.pagina ?? 1))
+  const porPagina = Math.min(100, Math.max(1, Math.trunc(filtros.porPagina ?? 20)))
+  const direccionOrden = filtros.direccionOrden === 'asc' ? 'asc' : 'desc'
+  const ordenarPor = filtros.ordenarPor ?? 'fecha'
+
+  const condiciones: SQL[] = []
+
+  if (filtros.fechaInicio) {
+    condiciones.push(gte(ventas.fecha, filtros.fechaInicio))
+  }
+  if (filtros.fechaFin) {
+    condiciones.push(lte(ventas.fecha, filtros.fechaFin))
+  }
+  if (typeof filtros.numero === 'number' && Number.isInteger(filtros.numero) && filtros.numero > 0) {
+    condiciones.push(eq(ventas.numero, filtros.numero))
+  }
+  if (filtros.clienteId) {
+    condiciones.push(eq(ventas.clienteId, filtros.clienteId))
+  }
+  if (filtros.usuarioId) {
+    condiciones.push(eq(ventas.usuarioId, filtros.usuarioId))
+  }
+  if (filtros.metodoPago) {
+    condiciones.push(eq(ventas.metodoPago, filtros.metodoPago))
+  }
+  if (filtros.estado) {
+    condiciones.push(eq(ventas.estado, filtros.estado))
+  }
+  if (typeof filtros.totalMin === 'number' && Number.isFinite(filtros.totalMin)) {
+    condiciones.push(gte(ventas.total, filtros.totalMin))
+  }
+  if (typeof filtros.totalMax === 'number' && Number.isFinite(filtros.totalMax)) {
+    condiciones.push(lte(ventas.total, filtros.totalMax))
+  }
+
+  const busqueda = filtros.busqueda?.trim()
+  if (busqueda) {
+    const patron = `%${busqueda}%`
+    const numeroBusqueda = Number.parseInt(busqueda, 10)
+    const condicionesBusqueda: SQL[] = [
+      ilike(clientes.nombre, patron),
+      ilike(ventas.nitReceptor, patron),
+      ilike(ventas.nombreReceptor, patron),
+      ilike(usuarios.nombre, patron),
+      sql`exists (
+        select 1
+        from ${ventaItems} vi
+        inner join ${presentacionesProducto} pp on pp.id = vi."presentacionId"
+        inner join ${productos} p on p.id = pp."productoId"
+        left join ${lotes} l on l.id = vi."loteId"
+        where vi."ventaId" = ${ventas.id}
+          and (
+            p.nombre ilike ${patron}
+            or coalesce(vi."loteId"::text, '') ilike ${patron}
+            or coalesce(l.numero, '') ilike ${patron}
+          )
+      )`,
+    ]
+
+    if (Number.isInteger(numeroBusqueda) && numeroBusqueda > 0) {
+      condicionesBusqueda.push(eq(ventas.numero, numeroBusqueda))
+    }
+
+    const condicionBusqueda = or(...condicionesBusqueda)
+    if (condicionBusqueda) {
+      condiciones.push(condicionBusqueda)
+    }
+  }
+
+  const where = condiciones.length > 0 ? and(...condiciones) : undefined
+
+  const columnaOrden =
+    ordenarPor === 'numero' ? ventas.numero : ordenarPor === 'total' ? ventas.total : ventas.fecha
+  const orden = direccionOrden === 'asc' ? asc(columnaOrden) : desc(columnaOrden)
+  const ordenSecundario = direccionOrden === 'asc' ? asc(ventas.numero) : desc(ventas.numero)
+
+  const [conteo] = await baseDatos
+    .select({ total: countDistinct(ventas.id) })
+    .from(ventas)
+    .leftJoin(clientes, eq(clientes.id, ventas.clienteId))
+    .innerJoin(usuarios, eq(usuarios.id, ventas.usuarioId))
+    .where(where)
+
+  const total = Number(conteo?.total ?? 0)
+  const totalPaginas = Math.max(1, Math.ceil(total / porPagina))
+  const paginaSegura = Math.min(pagina, totalPaginas)
+  const offset = (paginaSegura - 1) * porPagina
+
+  const filas = await baseDatos
+    .select({
+      id: ventas.id,
+      numero: ventas.numero,
+      fecha: ventas.fecha,
+      total: ventas.total,
+      subtotal: ventas.subtotal,
+      descuento: ventas.descuento,
+      metodoPago: ventas.metodoPago,
+      estado: ventas.estado,
+      cliente: clientes.nombre,
+      usuario: usuarios.nombre,
+      nitReceptor: ventas.nitReceptor,
+      nombreReceptor: ventas.nombreReceptor,
+    })
+    .from(ventas)
+    .leftJoin(clientes, eq(clientes.id, ventas.clienteId))
+    .innerJoin(usuarios, eq(usuarios.id, ventas.usuarioId))
+    .where(where)
+    .orderBy(orden, ordenSecundario)
+    .limit(porPagina)
+    .offset(offset)
+
+  return {
+    filas,
+    total,
+    pagina: paginaSegura,
+    porPagina,
+    totalPaginas,
+  }
+}
+
+export async function listarUsuariosVentas() {
+  return baseDatos
+    .select({ id: usuarios.id, nombre: usuarios.nombre })
+    .from(usuarios)
+    .orderBy(asc(usuarios.nombre))
+}
+
+export async function listarClientesVentas() {
+  return baseDatos
+    .select({ id: clientes.id, nombre: clientes.nombre })
+    .from(clientes)
+    .orderBy(asc(clientes.nombre))
 }

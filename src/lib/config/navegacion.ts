@@ -85,8 +85,8 @@ export const navegacion: SeccionNavegacion[] = [
     titulo: 'Ventas',
     href: '/ventas',
     icono: Receipt,
-    roles: ['ADMIN', 'CAJERO'],
-    proximamente: true,
+    roles: ['ADMIN', 'CAJERO', 'FARMACEUTICO'],
+    proximamente: false,
   },
   {
     id: 'reportes',
