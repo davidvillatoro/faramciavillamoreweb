@@ -510,22 +510,24 @@ export async function productosMasVendidos(
 	filtros: FiltrosReporte,
 	contexto: ContextoReportes,
 	limite = 20,
+	orden: 'cantidad' | 'ingreso' = 'cantidad',
 ): Promise<FilaVentaProducto[]> {
 	const where = whereItemsVenta(filtros, contexto)
+	const columnasAgrupadas = {
+		productoId: productos.id,
+		producto: productos.nombre,
+		presentacionId: presentacionesProducto.id,
+		presentacion: sql<string>`concat(${tiposPresentacion.nombre}, ' ', ${unidadesMedida.abreviatura})`,
+		categoria: categorias.nombre,
+		laboratorio: laboratorios.nombre,
+		cantidad: sql<number>`coalesce(sum(${ventaItems.cantidad}), 0)`,
+		subtotal: sql<number>`coalesce(sum(${ventaItems.subtotal} + ${ventaItems.descuento}), 0)`,
+		descuento: sql<number>`coalesce(sum(${ventaItems.descuento}), 0)`,
+		total: sql<number>`coalesce(sum(${ventaItems.subtotal}), 0)`,
+		numeroVentas: sql<number>`count(distinct ${ventas.id})`,
+	}
 	const filas = await baseDatos
-		.select({
-			productoId: productos.id,
-			producto: productos.nombre,
-			presentacionId: presentacionesProducto.id,
-			presentacion: sql<string>`concat(${tiposPresentacion.nombre}, ' ', ${unidadesMedida.abreviatura})`,
-			categoria: categorias.nombre,
-			laboratorio: laboratorios.nombre,
-			cantidad: sql<number>`coalesce(sum(${ventaItems.cantidad}), 0)`,
-			subtotal: sql<number>`coalesce(sum(${ventaItems.subtotal} + ${ventaItems.descuento}), 0)`,
-			descuento: sql<number>`coalesce(sum(${ventaItems.descuento}), 0)`,
-			total: sql<number>`coalesce(sum(${ventaItems.subtotal}), 0)`,
-			numeroVentas: sql<number>`count(distinct ${ventas.id})`,
-		})
+		.select(columnasAgrupadas)
 		.from(ventaItems)
 		.innerJoin(ventas, eq(ventas.id, ventaItems.ventaId))
 		.innerJoin(presentacionesProducto, eq(presentacionesProducto.id, ventaItems.presentacionId))
@@ -546,7 +548,12 @@ export async function productosMasVendidos(
 			categorias.nombre,
 			laboratorios.nombre,
 		)
-		.orderBy(desc(sql`coalesce(sum(${ventaItems.cantidad}), 0)`), asc(productos.nombre))
+		.orderBy(
+			orden === 'ingreso'
+				? desc(sql`coalesce(sum(${ventaItems.subtotal}), 0)`)
+				: desc(sql`coalesce(sum(${ventaItems.cantidad}), 0)`),
+			asc(productos.nombre),
+		)
 		.limit(Math.max(1, Math.min(200, limite)))
 
 	return filas.map((fila) => ({

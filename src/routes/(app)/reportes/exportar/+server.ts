@@ -96,8 +96,10 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	}
 
 	if (reporte === 'productos') {
+		const limiteProductos = [10, 25, 50, 100].includes(filtros.limite) ? filtros.limite : 50
+		const ordenProductos = filtros.ordenProductos ?? 'cantidad'
 		const [mas, menos, sinMov, porCategoria, porLab, porPres, porLote] = await Promise.all([
-			productosMasVendidos(filtros, contexto, 200),
+			productosMasVendidos(filtros, contexto, limiteProductos, ordenProductos),
 			productosMenosVendidos(filtros, contexto, 200),
 			productosSinMovimiento(filtros, contexto),
 			ventasPorCategoria(filtros, contexto),

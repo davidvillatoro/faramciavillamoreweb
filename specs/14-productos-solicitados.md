@@ -1,6 +1,6 @@
 # SPEC 14 — Productos solicitados
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 03, SPEC 08
 > **Fecha:** 2026-12-16
 > **Objetivo:** Registrar los productos que los clientes piden y no existen en el catálogo, con un contador de clientes por nombre, para decidir qué comprar.

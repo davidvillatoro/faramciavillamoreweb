@@ -19,7 +19,10 @@ export type FiltrosReporteInput = {
 	pagina?: number | string
 	ordenarPor?: string
 	orden?: string
+	ordenProductos?: string
 }
+
+export type OrdenProductos = 'cantidad' | 'ingreso'
 
 export type FiltrosReporte = {
 	fechaInicio?: Date
@@ -38,6 +41,7 @@ export type FiltrosReporte = {
 	pagina: number
 	ordenarPor: string
 	orden: 'asc' | 'desc'
+	ordenProductos?: OrdenProductos
 }
 
 function textoOpcional(valor: unknown): string | undefined {
@@ -131,11 +135,26 @@ function leerEstado(valor: string | undefined): EstadoVentaFiltro | undefined {
 	throw new Error('El estado no es válido.')
 }
 
+function leerOrdenProductos(valor: string | undefined): OrdenProductos | undefined {
+	const texto = textoOpcional(valor)
+	if (!texto) return undefined
+	if (texto === 'cantidad' || texto === 'ingreso') return texto
+	return undefined
+}
+
 function leerEnteroPositivo(valor: number | string | undefined, defecto: number, maximo: number): number {
 	if (valor === undefined || valor === '') return defecto
 	const numero = typeof valor === 'number' ? valor : Number(valor)
 	if (!Number.isInteger(numero) || numero <= 0) return defecto
 	return Math.min(numero, maximo)
+}
+
+function leerLimiteProductos(valor: number | string | undefined): number {
+	if (valor === undefined || valor === '') return 50
+	const numero = typeof valor === 'number' ? valor : Number(valor)
+	if (!Number.isInteger(numero)) return 50
+	if ([10, 25, 50, 100].includes(numero)) return numero
+	return 50
 }
 
 export function validarFiltrosReporte(entrada: FiltrosReporteInput): FiltrosReporte {
@@ -173,6 +192,7 @@ export function validarFiltrosReporte(entrada: FiltrosReporteInput): FiltrosRepo
 		pagina: leerEnteroPositivo(entrada.pagina, 1, 100000),
 		ordenarPor,
 		orden,
+		ordenProductos: leerOrdenProductos(entrada.ordenProductos),
 	}
 }
 
@@ -194,5 +214,6 @@ export function filtrosDesdeUrl(url: URL): FiltrosReporte {
 		pagina: url.searchParams.get('pagina') ?? undefined,
 		ordenarPor: url.searchParams.get('ordenarPor') ?? undefined,
 		orden: url.searchParams.get('orden') ?? undefined,
+		ordenProductos: url.searchParams.get('ordenProductos') ?? undefined,
 	})
 }
