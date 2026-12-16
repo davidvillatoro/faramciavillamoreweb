@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm'
+﻿import { asc, eq } from 'drizzle-orm'
 import {
 	clientes,
 	configuracionFel,
@@ -37,6 +37,7 @@ export type Recibo = {
 		total: number
 		efectivoRecibido?: number
 		cambio?: number
+		usuarioId: string
 		usuario?: string
 		cliente?: string
 		nitReceptor?: string
@@ -125,6 +126,7 @@ export async function obtenerRecibo(ventaId: string): Promise<Recibo> {
 			total: ventas.total,
 			efectivoRecibido: ventas.efectivoRecibido,
 			cambio: ventas.cambio,
+			usuarioId: ventas.usuarioId,
 			usuario: usuarios.nombre,
 			cliente: clientes.nombre,
 			nitReceptor: ventas.nitReceptor,
@@ -190,6 +192,7 @@ export async function obtenerRecibo(ventaId: string): Promise<Recibo> {
 			total: venta.total,
 			efectivoRecibido: venta.efectivoRecibido ?? undefined,
 			cambio: venta.cambio ?? undefined,
+			usuarioId: venta.usuarioId,
 			usuario: textoOpcional(venta.usuario),
 			cliente: textoOpcional(venta.cliente),
 			nitReceptor: textoOpcional(venta.nitReceptor),
@@ -220,3 +223,4 @@ export async function obtenerRecibo(ventaId: string): Promise<Recibo> {
 		})),
 	}
 }
+

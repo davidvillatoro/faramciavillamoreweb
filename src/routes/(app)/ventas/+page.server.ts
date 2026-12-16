@@ -52,48 +52,69 @@ function leerDireccion(valor: string | null): 'asc' | 'desc' {
 	return valor === 'asc' ? 'asc' : 'desc'
 }
 
-export const load: PageServerLoad = async ({ locals, url }) => {
-	requerirRol(locals.usuario, ['ADMIN', 'CAJERO', 'FARMACEUTICO'])
+function inicioDeHoy(): Date {
+	const fecha = new Date()
+	fecha.setHours(0, 0, 0, 0)
+	return fecha
+}
 
-	const busqueda = url.searchParams.get('q')?.trim() ?? ''
-	const fechaInicioTexto = url.searchParams.get('fechaInicio') ?? ''
-	const fechaFinTexto = url.searchParams.get('fechaFin') ?? ''
-	const numeroTexto = url.searchParams.get('numero') ?? ''
-	const clienteId = url.searchParams.get('clienteId') ?? ''
-	const usuarioId = url.searchParams.get('usuarioId') ?? ''
-	const metodoPagoTexto = url.searchParams.get('metodoPago') ?? ''
-	const estadoTexto = url.searchParams.get('estado') ?? ''
-	const totalMinTexto = url.searchParams.get('totalMin') ?? ''
-	const totalMaxTexto = url.searchParams.get('totalMax') ?? ''
-	const ordenarPor = leerOrden(url.searchParams.get('ordenarPor'))
-	const direccionOrden = leerDireccion(url.searchParams.get('direccion'))
+function finDeHoy(): Date {
+	const fecha = new Date()
+	fecha.setHours(23, 59, 59, 999)
+	return fecha
+}
+
+function fechaIsoLocal(fecha: Date): string {
+	const año = fecha.getFullYear()
+	const mes = String(fecha.getMonth() + 1).padStart(2, '0')
+	const dia = String(fecha.getDate()).padStart(2, '0')
+	return `${año}-${mes}-${dia}`
+}
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+	const usuario = requerirRol(locals.usuario, ['ADMIN', 'CAJERO', 'FARMACEUTICO'])
+	const esAdmin = usuario.rol === 'ADMIN'
+
+	const busqueda = esAdmin ? (url.searchParams.get('q')?.trim() ?? '') : ''
+	const fechaInicioTexto = esAdmin ? (url.searchParams.get('fechaInicio') ?? '') : fechaIsoLocal(inicioDeHoy())
+	const fechaFinTexto = esAdmin ? (url.searchParams.get('fechaFin') ?? '') : fechaIsoLocal(finDeHoy())
+	const numeroTexto = esAdmin ? (url.searchParams.get('numero') ?? '') : ''
+	const clienteId = esAdmin ? (url.searchParams.get('clienteId') ?? '') : ''
+	const usuarioId = esAdmin ? (url.searchParams.get('usuarioId') ?? '') : usuario.id
+	const metodoPagoTexto = esAdmin ? (url.searchParams.get('metodoPago') ?? '') : ''
+	const estadoTexto = esAdmin ? (url.searchParams.get('estado') ?? '') : ''
+	const totalMinTexto = esAdmin ? (url.searchParams.get('totalMin') ?? '') : ''
+	const totalMaxTexto = esAdmin ? (url.searchParams.get('totalMax') ?? '') : ''
+	const ordenarPor = esAdmin ? leerOrden(url.searchParams.get('ordenarPor')) : 'fecha'
+	const direccionOrden = esAdmin ? leerDireccion(url.searchParams.get('direccion')) : 'desc'
 	const pagina = Math.max(1, leerEntero(url.searchParams.get('pagina')) ?? 1)
 
 	const [resultado, clientes, usuarios] = await Promise.all([
 		listarVentas({
 			busqueda,
-			fechaInicio: leerFechaInicio(fechaInicioTexto),
-			fechaFin: leerFechaFin(fechaFinTexto),
-			numero: leerEntero(numeroTexto),
-			clienteId: clienteId || undefined,
-			usuarioId: usuarioId || undefined,
-			metodoPago: leerMetodoPago(metodoPagoTexto),
-			estado: leerEstado(estadoTexto),
-			totalMin: leerNumero(totalMinTexto),
-			totalMax: leerNumero(totalMaxTexto),
+			fechaInicio: esAdmin ? leerFechaInicio(fechaInicioTexto) : inicioDeHoy(),
+			fechaFin: esAdmin ? leerFechaFin(fechaFinTexto) : finDeHoy(),
+			numero: esAdmin ? leerEntero(numeroTexto) : undefined,
+			clienteId: esAdmin && clienteId ? clienteId : undefined,
+			usuarioId: esAdmin ? (usuarioId || undefined) : usuario.id,
+			metodoPago: esAdmin ? leerMetodoPago(metodoPagoTexto) : undefined,
+			estado: esAdmin ? leerEstado(estadoTexto) : undefined,
+			totalMin: esAdmin ? leerNumero(totalMinTexto) : undefined,
+			totalMax: esAdmin ? leerNumero(totalMaxTexto) : undefined,
 			pagina,
 			porPagina: POR_PAGINA,
 			ordenarPor,
 			direccionOrden,
 		}),
-		listarClientesVentas(),
-		listarUsuariosVentas(),
+		esAdmin ? listarClientesVentas() : Promise.resolve([]),
+		esAdmin ? listarUsuariosVentas() : Promise.resolve([]),
 	])
 
 	return {
 		...resultado,
 		clientes,
 		usuarios,
+		esAdmin,
 		filtros: {
 			busqueda,
 			fechaInicio: fechaInicioTexto,

@@ -74,12 +74,19 @@
 				Consulta ventas, revisa detalles, reimprime recibos y gestiona anulaciones autorizadas.
 			</p>
 		</div>
-		<div class="rounded-xl border bg-card px-4 py-3 text-sm shadow-sm">
-			<p class="text-muted-foreground">Resultados</p>
-			<p class="text-lg font-semibold text-foreground">{data.total}</p>
+		<div class="flex flex-wrap gap-3">
+			<div class="rounded-xl border bg-card px-4 py-3 text-sm shadow-sm">
+				<p class="text-muted-foreground">Resultados</p>
+				<p class="text-lg font-semibold text-foreground">{data.total}</p>
+			</div>
+			<div class="rounded-xl border bg-card px-4 py-3 text-sm shadow-sm">
+				<p class="text-muted-foreground">Total vendido</p>
+				<p class="text-lg font-semibold text-foreground">{formatoQuetzales(data.sumaTotal)}</p>
+			</div>
 		</div>
 	</div>
 
+	{#if data.esAdmin}
 	<section class="rounded-2xl border bg-card p-4 shadow-sm">
 		<form method="GET" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
 			<label class="grid gap-1 text-sm xl:col-span-2">
@@ -190,6 +197,11 @@
 		</form>
 	</section>
 
+	{:else}
+	<section class="rounded-2xl border bg-card p-4 shadow-sm">
+		<p class="text-sm text-muted-foreground">Mostrando solo tus ventas del día de hoy.</p>
+	</section>
+	{/if}
 	<section class="overflow-hidden rounded-2xl border bg-card shadow-sm">
 		<div class="overflow-x-auto">
 			<table class="w-full min-w-[980px] text-sm">
@@ -275,3 +287,4 @@
 		{/if}
 	</section>
 </div>
+

@@ -5,7 +5,7 @@ import { filtrosDesdeUrl } from '#lib/validacion/reportes.js'
 import type { PageServerLoad } from './$types'
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	const usuario = requerirRol(locals.usuario, ['ADMIN', 'CAJERO', 'FARMACEUTICO'])
+	const usuario = requerirRol(locals.usuario, ['ADMIN'])
 	const filtros = filtrosDesdeUrl(url)
 	const contexto = { rol: usuario.rol, usuarioId: usuario.id }
 
@@ -46,6 +46,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		usuarios,
 		puedeVerCostos: contexto.rol !== 'CAJERO',
 		puedeVerOtrosUsuarios: contexto.rol !== 'CAJERO',
-		puedeExportar: contexto.rol === 'ADMIN' || contexto.rol === 'FARMACEUTICO',
+		puedeExportar: true,
 	}
 }
+

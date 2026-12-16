@@ -12,6 +12,7 @@ export type ItemCarrito = {
   precioUnit: number
   descuento: number
   subtotal: number
+  stockDisponible: number
 }
 
 export type TotalesCarrito = {
@@ -33,6 +34,23 @@ function normalizarEnteroPositivo(valor: number): number {
 function normalizarDineroNoNegativo(valor: number): number {
   if (!Number.isFinite(valor)) return 0
   return Math.max(0, redondearDinero(valor))
+}
+
+function limiteCantidad(item: Pick<ItemCarrito, 'esServicio' | 'stockDisponible'>): number {
+  if (item.esServicio) return Number.POSITIVE_INFINITY
+  if (!Number.isFinite(item.stockDisponible)) return 0
+  return Math.max(0, Math.trunc(item.stockDisponible))
+}
+
+function limitarCantidad(
+  cantidad: number,
+  item: Pick<ItemCarrito, 'esServicio' | 'stockDisponible'>,
+): number {
+  const cantidadNormalizada = normalizarEnteroPositivo(cantidad)
+  const maximo = limiteCantidad(item)
+  if (!Number.isFinite(maximo)) return cantidadNormalizada
+  if (maximo <= 0) return 0
+  return Math.min(cantidadNormalizada, maximo)
 }
 
 export function calcularSubtotalItem(cantidad: number, precioUnit: number, descuento: number): number {
@@ -58,14 +76,28 @@ export function crearCarrito() {
   const cantidadLineas = $derived(items.length)
   const cantidadUnidades = $derived(items.reduce((suma, item) => suma + item.cantidad, 0))
 
-  function agregarItem(datos: Omit<ItemCarrito, 'lineaId' | 'subtotal'> & { lineaId?: string }): void {
-    const cantidad = normalizarEnteroPositivo(datos.cantidad)
+  function agregarItem(datos: Omit<ItemCarrito, 'lineaId' | 'subtotal'> & { lineaId?: string }): boolean {
+    const stockDisponible = Number.isFinite(datos.stockDisponible)
+      ? Math.max(0, Math.trunc(datos.stockDisponible))
+      : 0
+
+    if (!datos.esServicio && stockDisponible <= 0) {
+      return false
+    }
+
+    const cantidadSolicitada = normalizarEnteroPositivo(datos.cantidad)
     const precioUnit = normalizarDineroNoNegativo(datos.precioUnit)
     const descuento = normalizarDineroNoNegativo(datos.descuento)
     const existente = items.find((item) => item.presentacionId === datos.presentacionId)
 
     if (existente) {
-      const nuevaCantidad = normalizarEnteroPositivo(existente.cantidad + cantidad)
+      const maximo = limiteCantidad(existente)
+      if (Number.isFinite(maximo) && existente.cantidad >= maximo) {
+        return false
+      }
+      const nuevaCantidad = Number.isFinite(maximo)
+        ? Math.min(existente.cantidad + cantidadSolicitada, maximo)
+        : existente.cantidad + cantidadSolicitada
       items = items.map((item) => {
         if (item.presentacionId !== datos.presentacionId) return item
         return {
@@ -74,8 +106,11 @@ export function crearCarrito() {
           subtotal: calcularSubtotalItem(nuevaCantidad, item.precioUnit, item.descuento),
         }
       })
-      return
+      return true
     }
+
+    const cantidad = limitarCantidad(cantidadSolicitada, { esServicio: datos.esServicio, stockDisponible })
+    if (cantidad <= 0) return false
 
     const linea: ItemCarrito = {
       lineaId: datos.lineaId ?? crypto.randomUUID(),
@@ -91,33 +126,42 @@ export function crearCarrito() {
       precioUnit,
       descuento,
       subtotal: calcularSubtotalItem(cantidad, precioUnit, descuento),
+      stockDisponible,
     }
 
     items = [...items, linea]
+    return true
   }
 
   function actualizarItem(lineaId: string, cambios: Partial<Pick<ItemCarrito, 'cantidad' | 'precioUnit' | 'descuento'>>): void {
     items = items.map((item) => {
       if (item.lineaId !== lineaId) return item
 
-      const cantidad = cambios.cantidad === undefined ? item.cantidad : normalizarEnteroPositivo(cambios.cantidad)
-      const precioUnit = cambios.precioUnit === undefined ? item.precioUnit : normalizarDineroNoNegativo(cambios.precioUnit)
-      const descuento = cambios.descuento === undefined ? item.descuento : normalizarDineroNoNegativo(cambios.descuento)
+      const cantidadSolicitada =
+        cambios.cantidad === undefined ? item.cantidad : normalizarEnteroPositivo(cambios.cantidad)
+      const cantidad = limitarCantidad(cantidadSolicitada, item)
+      const precioUnit =
+        cambios.precioUnit === undefined ? item.precioUnit : normalizarDineroNoNegativo(cambios.precioUnit)
+      const descuento =
+        cambios.descuento === undefined ? item.descuento : normalizarDineroNoNegativo(cambios.descuento)
 
       return {
         ...item,
-        cantidad,
+        cantidad: cantidad > 0 ? cantidad : item.cantidad,
         precioUnit,
         descuento,
-        subtotal: calcularSubtotalItem(cantidad, precioUnit, descuento),
+        subtotal: calcularSubtotalItem(cantidad > 0 ? cantidad : item.cantidad, precioUnit, descuento),
       }
     })
   }
 
-  function aumentar(lineaId: string): void {
+  function aumentar(lineaId: string): boolean {
     const item = items.find((linea) => linea.lineaId === lineaId)
-    if (!item) return
+    if (!item) return false
+    const maximo = limiteCantidad(item)
+    if (Number.isFinite(maximo) && item.cantidad >= maximo) return false
     actualizarItem(lineaId, { cantidad: item.cantidad + 1 })
+    return true
   }
 
   function disminuir(lineaId: string): void {

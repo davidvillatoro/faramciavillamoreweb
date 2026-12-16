@@ -9,6 +9,7 @@ import {
   gte,
   ilike,
   inArray,
+  lt,
   lte,
   or,
   sql,
@@ -130,6 +131,27 @@ async function obtenerAsignacionesFEFO(
   }
 
   if (restante > 0) {
+    const [vencido] = await tx
+      .select({ id: inventarios.id })
+      .from(inventarios)
+      .innerJoin(lotes, eq(lotes.id, inventarios.loteId))
+      .where(
+        and(
+          eq(lotes.productoId, productoId),
+          eq(inventarios.presentacionId, presentacionId),
+          eq(inventarios.activo, true),
+          eq(lotes.activo, true),
+          gt(inventarios.cantidad, 0),
+          gt(lotes.cantidadDisponible, 0),
+          lt(lotes.fechaVencimiento, ahora),
+        ),
+      )
+      .limit(1)
+
+    if (vencido) {
+      throw new Error(`El producto "${nombreProducto}" ya está vencido y no se puede vender.`)
+    }
+
     throw new Error(`No hay existencias suficientes para ${nombreProducto}. Faltan ${restante} unidad(es).`)
   }
 
@@ -500,6 +522,7 @@ export type VentaListado = {
 export type ResultadoListadoVentas = {
   filas: VentaListado[]
   total: number
+  sumaTotal: number
   pagina: number
   porPagina: number
   totalPaginas: number
@@ -582,14 +605,18 @@ export async function listarVentas(filtros: FiltrosVentas = {}): Promise<Resulta
   const orden = direccionOrden === 'asc' ? asc(columnaOrden) : desc(columnaOrden)
   const ordenSecundario = direccionOrden === 'asc' ? asc(ventas.numero) : desc(ventas.numero)
 
-  const [conteo] = await baseDatos
-    .select({ total: countDistinct(ventas.id) })
+  const [agregado] = await baseDatos
+    .select({
+      total: countDistinct(ventas.id),
+      sumaTotal: sql<number>`coalesce(sum(${ventas.total}), 0)`,
+    })
     .from(ventas)
     .leftJoin(clientes, eq(clientes.id, ventas.clienteId))
     .innerJoin(usuarios, eq(usuarios.id, ventas.usuarioId))
     .where(where)
 
-  const total = Number(conteo?.total ?? 0)
+  const total = Number(agregado?.total ?? 0)
+  const sumaTotal = Math.round((Number(agregado?.sumaTotal ?? 0) + Number.EPSILON) * 100) / 100
   const totalPaginas = Math.max(1, Math.ceil(total / porPagina))
   const paginaSegura = Math.min(pagina, totalPaginas)
   const offset = (paginaSegura - 1) * porPagina
@@ -620,6 +647,7 @@ export async function listarVentas(filtros: FiltrosVentas = {}): Promise<Resulta
   return {
     filas,
     total,
+    sumaTotal,
     pagina: paginaSegura,
     porPagina,
     totalPaginas,

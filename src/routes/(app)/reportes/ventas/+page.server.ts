@@ -1,4 +1,4 @@
-import { requerirRol } from '#lib/server/permisos.js'
+﻿import { requerirRol } from '#lib/server/permisos.js'
 import { listarClientesVentas, listarUsuariosVentas } from '#lib/server/ventas.js'
 import { filtrarVentas, ventasPorMetodoPago, ventasPorPeriodo, ventasPorUsuario, ventasPorCliente } from '#lib/server/reportes.js'
 import { ventasAnuladas } from '#lib/server/reportes/ventas.js'
@@ -6,7 +6,7 @@ import { filtrosDesdeUrl } from '#lib/validacion/reportes.js'
 import type { PageServerLoad } from './$types'
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	const usuario = requerirRol(locals.usuario, ['ADMIN', 'CAJERO', 'FARMACEUTICO'])
+	const usuario = requerirRol(locals.usuario, ['ADMIN'])
 	const filtros = filtrosDesdeUrl(url)
 	const contexto = { rol: usuario.rol, usuarioId: usuario.id }
 	if (contexto.rol === 'CAJERO') filtros.usuarioId = usuario.id
@@ -36,6 +36,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		clientes,
 		usuarios,
 		puedeVerOtrosUsuarios: contexto.rol !== 'CAJERO',
-		puedeExportar: contexto.rol === 'ADMIN' || contexto.rol === 'FARMACEUTICO',
+		puedeExportar: true,
 	}
 }
+

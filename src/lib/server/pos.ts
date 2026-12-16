@@ -1,9 +1,10 @@
-﻿import { and, asc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, gt, gte, ilike, inArray, lt, or, sql, type SQL } from 'drizzle-orm'
 import {
   categorias,
   componentes,
   inventarios,
   laboratorios,
+  lotes,
   presentacionesProducto,
   productos,
   productosComponentes,
@@ -21,6 +22,7 @@ export type PresentacionPOS = {
   precioCosto: number | null
   stockMinimo: number
   stockDisponible: number
+  stockVencido: number
   activo: boolean
   tipoPresentacion: string
   abreviaturaTipoPresentacion: string
@@ -85,6 +87,7 @@ function normalizarBusqueda(busqueda: string | undefined): string {
 function mapearPresentacion(
   fila: FilaProductoPOS,
   stockPorPresentacion: Map<string, number> = new Map(),
+  stockVencidoPorPresentacion: Map<string, number> = new Map(),
 ): PresentacionPOS | null {
   if (
     !fila.presentacionId ||
@@ -108,6 +111,7 @@ function mapearPresentacion(
     precioCosto: fila.precioCosto,
     stockMinimo: fila.stockMinimo,
     stockDisponible: stockPorPresentacion.get(fila.presentacionId) ?? 0,
+    stockVencido: stockVencidoPorPresentacion.get(fila.presentacionId) ?? 0,
     activo: fila.presentacionActiva,
     tipoPresentacion: fila.tipoPresentacion,
     abreviaturaTipoPresentacion: fila.abreviaturaTipoPresentacion,
@@ -120,6 +124,7 @@ function agruparProductos(
   filas: FilaProductoPOS[],
   stockPorPresentacion: Map<string, number> = new Map(),
   componentesPorProducto: Map<string, string[]> = new Map(),
+  stockVencidoPorPresentacion: Map<string, number> = new Map(),
 ): ProductoPOS[] {
   const productosPorId = new Map<string, ProductoPOS>()
 
@@ -148,7 +153,7 @@ function agruparProductos(
     }
 
     const producto = productosPorId.get(fila.productoId)
-    const presentacion = mapearPresentacion(fila, stockPorPresentacion)
+    const presentacion = mapearPresentacion(fila, stockPorPresentacion, stockVencidoPorPresentacion)
 
     if (producto && presentacion && !producto.presentaciones.some((p) => p.id === presentacion.id)) {
       producto.presentaciones.push(presentacion)
@@ -179,6 +184,69 @@ async function obtenerComponentesPorProducto(idsProductos: string[]): Promise<Ma
   }
 
   return componentesPorProducto
+}
+
+async function obtenerStockPorPresentacion(idsPresentaciones: string[]): Promise<{
+  stockVendiblePorPresentacion: Map<string, number>
+  stockVencidoPorPresentacion: Map<string, number>
+}> {
+  const stockVendiblePorPresentacion = new Map<string, number>()
+  const stockVencidoPorPresentacion = new Map<string, number>()
+  if (idsPresentaciones.length === 0) {
+    return { stockVendiblePorPresentacion, stockVencidoPorPresentacion }
+  }
+
+  const ahora = new Date()
+  const cantidadVendible = sql<number>`coalesce(sum(least(${inventarios.cantidad}, ${lotes.cantidadDisponible})), 0)`
+
+  const filasVendibles = await baseDatos
+    .select({
+      presentacionId: inventarios.presentacionId,
+      stock: cantidadVendible,
+    })
+    .from(inventarios)
+    .innerJoin(lotes, eq(lotes.id, inventarios.loteId))
+    .where(
+      and(
+        inArray(inventarios.presentacionId, idsPresentaciones),
+        eq(inventarios.activo, true),
+        eq(lotes.activo, true),
+        eq(lotes.estado, 'DISPONIBLE'),
+        gt(inventarios.cantidad, 0),
+        gt(lotes.cantidadDisponible, 0),
+        gte(lotes.fechaVencimiento, ahora),
+      ),
+    )
+    .groupBy(inventarios.presentacionId)
+
+  for (const fila of filasVendibles) {
+    stockVendiblePorPresentacion.set(fila.presentacionId, Number(fila.stock ?? 0))
+  }
+
+  const filasVencidas = await baseDatos
+    .select({
+      presentacionId: inventarios.presentacionId,
+      stock: cantidadVendible,
+    })
+    .from(inventarios)
+    .innerJoin(lotes, eq(lotes.id, inventarios.loteId))
+    .where(
+      and(
+        inArray(inventarios.presentacionId, idsPresentaciones),
+        eq(inventarios.activo, true),
+        eq(lotes.activo, true),
+        gt(inventarios.cantidad, 0),
+        gt(lotes.cantidadDisponible, 0),
+        lt(lotes.fechaVencimiento, ahora),
+      ),
+    )
+    .groupBy(inventarios.presentacionId)
+
+  for (const fila of filasVencidas) {
+    stockVencidoPorPresentacion.set(fila.presentacionId, Number(fila.stock ?? 0))
+  }
+
+  return { stockVendiblePorPresentacion, stockVencidoPorPresentacion }
 }
 
 async function consultarProductosPOS(condicion: SQL | undefined, limite: number): Promise<ProductoPOS[]> {
@@ -227,25 +295,16 @@ async function consultarProductosPOS(condicion: SQL | undefined, limite: number)
 
   const idsPresentaciones = [...new Set(filas.map((fila) => fila.presentacionId).filter((id): id is string => !!id))]
   const idsProductos = [...new Set(filas.map((fila) => fila.productoId))]
-  const stockPorPresentacion = new Map<string, number>()
-
-  if (idsPresentaciones.length > 0) {
-    const filasStock = await baseDatos
-      .select({
-        presentacionId: inventarios.presentacionId,
-        stock: sql<number>`coalesce(sum(${inventarios.cantidad}), 0)`,
-      })
-      .from(inventarios)
-      .where(and(inArray(inventarios.presentacionId, idsPresentaciones), eq(inventarios.activo, true)))
-      .groupBy(inventarios.presentacionId)
-
-    for (const fila of filasStock) {
-      stockPorPresentacion.set(fila.presentacionId, Number(fila.stock ?? 0))
-    }
-  }
+  const { stockVendiblePorPresentacion, stockVencidoPorPresentacion } =
+    await obtenerStockPorPresentacion(idsPresentaciones)
 
   const componentesPorProducto = await obtenerComponentesPorProducto(idsProductos)
-  return agruparProductos(filas, stockPorPresentacion, componentesPorProducto)
+  return agruparProductos(
+    filas,
+    stockVendiblePorPresentacion,
+    componentesPorProducto,
+    stockVencidoPorPresentacion,
+  )
 }
 
 export async function buscarProductosPOS(
@@ -345,23 +404,16 @@ export async function obtenerPresentaciones(productoId: string): Promise<Present
 
   const idsPresentaciones = [...new Set(filas.map((fila) => fila.presentacionId).filter((id): id is string => !!id))]
   const idsProductos = [...new Set(filas.map((fila) => fila.productoId))]
-  const stockPorPresentacion = new Map<string, number>()
-  if (idsPresentaciones.length > 0) {
-    const filasStock = await baseDatos
-      .select({
-        presentacionId: inventarios.presentacionId,
-        stock: sql<number>`coalesce(sum(${inventarios.cantidad}), 0)`,
-      })
-      .from(inventarios)
-      .where(and(inArray(inventarios.presentacionId, idsPresentaciones), eq(inventarios.activo, true)))
-      .groupBy(inventarios.presentacionId)
-    for (const fila of filasStock) {
-      stockPorPresentacion.set(fila.presentacionId, Number(fila.stock ?? 0))
-    }
-  }
+  const { stockVendiblePorPresentacion, stockVencidoPorPresentacion } =
+    await obtenerStockPorPresentacion(idsPresentaciones)
 
   const componentesPorProducto = await obtenerComponentesPorProducto(idsProductos)
-  return agruparProductos(filas, stockPorPresentacion, componentesPorProducto).flatMap((producto) => producto.presentaciones)
+  return agruparProductos(
+    filas,
+    stockVendiblePorPresentacion,
+    componentesPorProducto,
+    stockVencidoPorPresentacion,
+  ).flatMap((producto) => producto.presentaciones)
 }
 
 export async function obtenerPrecio(presentacionId: string): Promise<{
@@ -373,7 +425,7 @@ export async function obtenerPrecio(presentacionId: string): Promise<{
   presentacionActiva: boolean
 }> {
   if (typeof presentacionId !== 'string' || presentacionId.trim() === '') {
-    throw new Error('La presentaciÃ³n es obligatoria.')
+    throw new Error('La presentación es obligatoria.')
   }
 
   const [fila] = await baseDatos
@@ -391,7 +443,7 @@ export async function obtenerPrecio(presentacionId: string): Promise<{
     .limit(1)
 
   if (!fila) {
-    throw new Error('La presentaciÃ³n no existe.')
+    throw new Error('La presentación no existe.')
   }
 
   return fila

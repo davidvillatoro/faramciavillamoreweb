@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit'
 import type { Actions, PageServerLoad } from './$types'
 import { actualizar, alternarActivo, crear, listar } from '#lib/server/catalogos.js'
-import { puedeModificar, requerirPuedeModificar } from '#lib/server/permisos.js'
+import { requerirAdmin } from '#lib/server/permisos.js'
 import { leerTexto } from '#lib/validacion/campos.js'
 import { validarTipoPresentacion } from '#lib/validacion/tipos-presentacion.js'
 
@@ -33,13 +33,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     busqueda,
     mostrarInactivos,
     orden,
-    puedeModificar: puedeModificar(locals.usuario),
+    puedeModificar: locals.usuario?.rol === 'ADMIN',
   }
 }
 
 export const actions = {
   crear: async ({ request, locals }) => {
-    requerirPuedeModificar(locals.usuario)
+    requerirAdmin(locals.usuario)
 
     const formData = await request.formData()
     const { datos, errores } = validarTipoPresentacion(formData)
@@ -70,7 +70,7 @@ export const actions = {
   },
 
   actualizar: async ({ request, locals }) => {
-    requerirPuedeModificar(locals.usuario)
+    requerirAdmin(locals.usuario)
 
     const formData = await request.formData()
     const id = leerTexto(formData, 'id')
@@ -116,7 +116,7 @@ export const actions = {
   },
 
   alternarActivo: async ({ request, locals }) => {
-    requerirPuedeModificar(locals.usuario)
+    requerirAdmin(locals.usuario)
 
     const formData = await request.formData()
     const id = leerTexto(formData, 'id')
@@ -140,3 +140,4 @@ export const actions = {
     }
   },
 } satisfies Actions
+

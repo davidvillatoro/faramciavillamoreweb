@@ -42,8 +42,26 @@
       : `${filasProductos.length} presentación(es) disponibles`,
   )
 
+  function estaVencido(producto: ProductoPOS, presentacion: PresentacionPOS): boolean {
+    return !producto.esServicio && presentacion.stockDisponible <= 0 && presentacion.stockVencido > 0
+  }
+
+  function estaAgotado(producto: ProductoPOS, presentacion: PresentacionPOS): boolean {
+    return !producto.esServicio && presentacion.stockDisponible <= 0
+  }
+
   function agregarAlCarrito(producto: ProductoPOS, presentacion: PresentacionPOS): void {
-    carrito.agregarItem({
+    if (estaVencido(producto, presentacion)) {
+      mostrarToast(`El producto "${producto.nombre}" ya está vencido y no se puede vender.`, 'error')
+      return
+    }
+
+    if (estaAgotado(producto, presentacion)) {
+      mostrarToast('Este producto está agotado y no se puede agregar al carrito.', 'error')
+      return
+    }
+
+    const agregado = carrito.agregarItem({
       productoId: producto.id,
       presentacionId: presentacion.id,
       nombreProducto: producto.nombre,
@@ -55,7 +73,12 @@
       cantidad: 1,
       precioUnit: presentacion.precioVenta,
       descuento: 0,
+      stockDisponible: presentacion.stockDisponible,
     })
+
+    if (!agregado) {
+      mostrarToast('No hay más stock disponible para este producto.', 'error')
+    }
   }
 
   function abrirCobro(): void {
@@ -101,12 +124,14 @@
 
   function textoStock(producto: ProductoPOS, presentacion: PresentacionPOS): string {
     if (producto.esServicio) return 'Sin control'
+    if (estaVencido(producto, presentacion)) return 'Lote vencido'
     if (presentacion.stockDisponible <= 0) return 'Agotado'
     return `${presentacion.stockDisponible} disp.`
   }
 
   function claseStock(producto: ProductoPOS, presentacion: PresentacionPOS): string {
     if (producto.esServicio) return 'bg-muted text-muted-foreground'
+    if (estaVencido(producto, presentacion)) return 'bg-amber-100 text-amber-800'
     if (presentacion.stockDisponible <= 0) return 'bg-destructive/10 text-destructive'
     if (presentacion.stockDisponible <= presentacion.stockMinimo) return 'bg-amber-100 text-amber-800'
     return 'bg-emerald-100 text-emerald-800'
@@ -220,7 +245,7 @@
             </thead>
             <tbody class="divide-y">
               {#each filasProductos as fila (`${fila.producto.id}-${fila.presentacion.id}`)}
-                <tr class="align-middle transition-colors hover:bg-muted/20">
+                <tr class={`align-middle transition-colors hover:bg-muted/20 ${estaVencido(fila.producto, fila.presentacion) ? 'bg-amber-50' : ''}`}>
                   <td class="px-4 py-3 min-w-[220px]">
                     <div class="flex flex-col gap-1">
                       <div class="flex flex-wrap items-start gap-x-2 gap-y-1">
@@ -261,12 +286,13 @@
                   <td class="px-4 py-3 text-right">
                     <button
                       type="button"
-                      class="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      class="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                       onclick={() => agregarAlCarrito(fila.producto, fila.presentacion)}
                       aria-label={`Agregar ${fila.producto.nombre} ${fila.presentacion.tipoPresentacion}`}
+                      disabled={estaAgotado(fila.producto, fila.presentacion)}
                     >
                       <Plus size={15} />
-                      Agregar
+                      {estaVencido(fila.producto, fila.presentacion) ? 'Lote vencido' : estaAgotado(fila.producto, fila.presentacion) ? 'Agotado' : 'Agregar'}
                     </button>
                   </td>
                 </tr>
@@ -313,6 +339,7 @@
           {:else}
             <ul class="divide-y">
               {#each carrito.items as item (item.lineaId)}
+                {@const sinStockDisponible = !item.esServicio && item.cantidad >= item.stockDisponible}
                 <li class="p-4">
                   <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
@@ -334,7 +361,7 @@
                   <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[140px_minmax(0,1fr)_120px]">
                     <div class="text-xs text-muted-foreground">
                       Cantidad
-                      <div class="mt-1 inline-flex w-full items-center justify-between rounded-lg border bg-background">
+                      <div class={`mt-1 inline-flex w-full items-center justify-between rounded-lg border bg-background ${sinStockDisponible ? 'border-destructive/60 bg-destructive/5 text-destructive' : ''}`}>
                         <button
                           type="button"
                           class="rounded-l-lg px-3 py-2 text-foreground transition hover:bg-accent"
@@ -343,18 +370,29 @@
                         >
                           <Minus size={14} />
                         </button>
-                        <span class="min-w-10 px-2 py-2 text-center text-sm font-semibold tabular-nums text-foreground">
+                        <span class={`min-w-10 px-2 py-2 text-center text-sm font-semibold tabular-nums ${sinStockDisponible ? 'text-destructive' : 'text-foreground'}`}>
                           {item.cantidad}
                         </span>
                         <button
                           type="button"
-                          class="rounded-r-lg px-3 py-2 text-foreground transition hover:bg-accent"
-                          onclick={() => carrito.aumentar(item.lineaId)}
+                          class="rounded-r-lg px-3 py-2 text-foreground transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+                          onclick={() => {
+                            const aumento = carrito.aumentar(item.lineaId)
+                            if (!aumento && !item.esServicio) {
+                              mostrarToast('No hay más stock disponible para este producto.', 'error')
+                            }
+                          }}
                           aria-label="Aumentar cantidad"
+                          disabled={sinStockDisponible}
                         >
                           <Plus size={14} />
                         </button>
                       </div>
+                      {#if !item.esServicio}
+                        <p class={`mt-1 text-[11px] ${sinStockDisponible ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>
+                          {sinStockDisponible ? `Stock máximo: ${item.stockDisponible}` : `Disponible: ${item.stockDisponible}`}
+                        </p>
+                      {/if}
                     </div>
 
                     <label class="block text-xs text-muted-foreground">

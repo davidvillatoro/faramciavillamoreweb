@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit'
-import { requerirRol } from '#lib/server/permisos.js'
+import { requerirAdmin } from '#lib/server/permisos.js'
 import { filtrosDesdeUrl } from '#lib/validacion/reportes.js'
 import { filtrarVentas, ventasPorMetodoPago, ventasPorPeriodo, ventasPorUsuario, ventasPorCliente, productosMasVendidos, productosMenosVendidos, cierres } from '#lib/server/reportes.js'
 import { ventasAnuladas, ventasPorCategoria, ventasPorLaboratorio, ventasPorPresentacion, ventasPorLote, productosSinMovimiento } from '#lib/server/reportes/ventas.js'
@@ -16,7 +16,7 @@ function texto(valor: unknown): string | number | null {
 }
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-	const usuario = requerirRol(locals.usuario, ['ADMIN', 'FARMACEUTICO'])
+	const usuario = requerirAdmin(locals.usuario)
 	const formato = url.searchParams.get('formato') === 'xlsx' ? 'xlsx' : 'csv'
 	const reporte = (url.searchParams.get('reporte') ?? 'ventas').trim().toLowerCase()
 	const filtros = filtrosDesdeUrl(url)
@@ -128,9 +128,6 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	}
 
 	if (reporte === 'inventario') {
-		if (contexto.rol === 'CAJERO') {
-			throw error(403, 'No tienes permiso para exportar este reporte.')
-		}
 		const [porPresentacion, porLote, bajos, ceros, sinInv, prox7, prox30, vencidos, fefo, valor, porCategoria] = await Promise.all([
 			stockPorPresentacion(filtros),
 			stockPorLote(filtros),

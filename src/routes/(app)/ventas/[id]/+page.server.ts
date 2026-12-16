@@ -9,11 +9,17 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 
 	try {
 		const recibo = await obtenerRecibo(params.id)
+		if (usuario.rol !== 'ADMIN' && recibo.venta.usuarioId !== usuario.id) {
+			error(403, 'No tienes permiso para ver esta venta.')
+		}
 		return {
 			recibo,
 			puedeAnular: puedeAnularVenta(usuario),
 		}
 	} catch (e) {
+		if (e && typeof e === 'object' && 'status' in e && (e as { status: number }).status === 403) {
+			throw e
+		}
 		const mensaje = e instanceof Error ? e.message : 'No se pudo cargar la venta.'
 		error(404, mensaje)
 	}

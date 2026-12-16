@@ -134,10 +134,10 @@ export function validarCrearVentaInput(
 
     let precioUnit: number | undefined
     if (item.precioUnit !== undefined) {
-      if (!opciones.puedeEditarPrecio) {
-        throw new Error('No tienes permiso para editar precios.')
+      if (opciones.puedeEditarPrecio) {
+        precioUnit = leerDineroNoNegativo(item.precioUnit, `El precio del ítem ${indice + 1}`)
       }
-      precioUnit = leerDineroNoNegativo(item.precioUnit, `El precio del ítem ${indice + 1}`)
+      // Si no tiene permiso para editar precio, se ignora el valor enviado y se usa el precio de catálogo.
     }
 
     return {
@@ -293,3 +293,4 @@ export function normalizarVenta(
     items,
   }
 }
+

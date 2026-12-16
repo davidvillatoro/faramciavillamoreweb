@@ -1,4 +1,4 @@
-import { requerirRol } from '#lib/server/permisos.js'
+﻿import { requerirRol } from '#lib/server/permisos.js'
 import { filtrosDesdeUrl } from '#lib/validacion/reportes.js'
 import {
 	stockPorProducto,
@@ -16,7 +16,7 @@ import {
 import type { PageServerLoad } from './$types'
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	const usuario = requerirRol(locals.usuario, ['ADMIN', 'CAJERO', 'FARMACEUTICO'])
+	const usuario = requerirRol(locals.usuario, ['ADMIN'])
 	const filtros = filtrosDesdeUrl(url)
 	const puedeVerCostos = usuario.rol !== 'CAJERO'
 
@@ -51,6 +51,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		valor,
 		porCategoria,
 		puedeVerCostos,
-		puedeExportar: usuario.rol === 'ADMIN' || usuario.rol === 'FARMACEUTICO',
+		puedeExportar: true,
 	}
 }
+
