@@ -1,6 +1,7 @@
 import type { ComponentType } from 'svelte'
 import BarChart3 from 'lucide-svelte/icons/bar-chart-3'
 import Boxes from 'lucide-svelte/icons/boxes'
+import ClipboardList from 'lucide-svelte/icons/clipboard-list'
 import FileText from 'lucide-svelte/icons/file-text'
 import LayoutDashboard from 'lucide-svelte/icons/layout-dashboard'
 import Package from 'lucide-svelte/icons/package'
@@ -45,6 +46,14 @@ export const navegacion: SeccionNavegacion[] = [
     titulo: 'Productos',
     href: '/productos',
     icono: Package,
+    roles: [...todosLosRoles],
+    proximamente: false,
+  },
+  {
+    id: 'solicitudes',
+    titulo: 'Solicitudes',
+    href: '/solicitudes',
+    icono: ClipboardList,
     roles: [...todosLosRoles],
     proximamente: false,
   },

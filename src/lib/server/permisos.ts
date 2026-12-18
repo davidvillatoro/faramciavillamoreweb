@@ -11,6 +11,8 @@ export type Permiso =
   | 'catalogos.modificar'
   | 'productos.ver'
   | 'productos.modificar'
+  | 'solicitudes.ver'
+  | 'solicitudes.modificar'
   | 'inventario.ver'
   | 'inventario.modificar'
   | 'pos.vender'
@@ -34,6 +36,8 @@ const MATRIZ_PERMISOS: Record<Permiso, readonly Rol[]> = {
   'catalogos.modificar': ['ADMIN'],
   'productos.ver': ['ADMIN', 'CAJERO', 'FARMACEUTICO'],
   'productos.modificar': ['ADMIN', 'FARMACEUTICO'],
+  'solicitudes.ver': ['ADMIN', 'CAJERO', 'FARMACEUTICO'],
+  'solicitudes.modificar': ['ADMIN'],
   'inventario.ver': ['ADMIN', 'CAJERO', 'FARMACEUTICO'],
   'inventario.modificar': ['ADMIN', 'FARMACEUTICO'],
   'pos.vender': ['ADMIN', 'CAJERO', 'FARMACEUTICO'],
@@ -93,6 +97,10 @@ export function puedeVerUsuarios(usuario: UsuarioSesion | null): boolean {
   return usuario !== null && puede(usuario.rol, 'usuarios.ver')
 }
 
+export function puedeModificarSolicitudes(usuario: UsuarioSesion | null): boolean {
+  return usuario !== null && puede(usuario.rol, 'solicitudes.modificar')
+}
+
 export function requerirAutenticado(usuario: UsuarioSesion | null): UsuarioSesion {
   if (!usuario) {
     error(401, 'Debes iniciar sesión para continuar.')
@@ -138,6 +146,26 @@ export function requerirPuedeExportarReportes(usuario: UsuarioSesion | null): Us
   const usuarioAutenticado = requerirAutenticado(usuario)
 
   if (!puede(usuarioAutenticado.rol, 'reportes.exportar')) {
+    error(403, SIN_PERMISO)
+  }
+
+  return usuarioAutenticado
+}
+
+export function requerirPuedeVerSolicitudes(usuario: UsuarioSesion | null): UsuarioSesion {
+  const usuarioAutenticado = requerirAutenticado(usuario)
+
+  if (!puede(usuarioAutenticado.rol, 'solicitudes.ver')) {
+    error(403, SIN_PERMISO)
+  }
+
+  return usuarioAutenticado
+}
+
+export function requerirPuedeModificarSolicitudes(usuario: UsuarioSesion | null): UsuarioSesion {
+  const usuarioAutenticado = requerirAutenticado(usuario)
+
+  if (!puede(usuarioAutenticado.rol, 'solicitudes.modificar')) {
     error(403, SIN_PERMISO)
   }
 

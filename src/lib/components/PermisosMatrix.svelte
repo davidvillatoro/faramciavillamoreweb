@@ -13,6 +13,8 @@
     { permiso: 'catalogos.modificar', etiqueta: 'Catálogos: modificar', roles: { ADMIN: true, FARMACEUTICO: false, CAJERO: false } },
     { permiso: 'productos.ver', etiqueta: 'Productos: ver', roles: { ADMIN: true, FARMACEUTICO: true, CAJERO: true } },
     { permiso: 'productos.modificar', etiqueta: 'Productos: modificar', roles: { ADMIN: true, FARMACEUTICO: true, CAJERO: false } },
+    { permiso: 'solicitudes.ver', etiqueta: 'Solicitudes: ver y registrar', roles: { ADMIN: true, FARMACEUTICO: true, CAJERO: true } },
+    { permiso: 'solicitudes.modificar', etiqueta: 'Solicitudes: cambiar estado, editar y eliminar', roles: { ADMIN: true, FARMACEUTICO: false, CAJERO: false } },
     { permiso: 'inventario.ver', etiqueta: 'Inventario: ver', roles: { ADMIN: true, FARMACEUTICO: true, CAJERO: true } },
     { permiso: 'inventario.modificar', etiqueta: 'Inventario: modificar', roles: { ADMIN: true, FARMACEUTICO: true, CAJERO: false } },
     { permiso: 'pos.vender', etiqueta: 'POS: vender', roles: { ADMIN: true, FARMACEUTICO: true, CAJERO: true } },

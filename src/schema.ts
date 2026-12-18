@@ -42,6 +42,12 @@ export const tipoUnidadEnum = pgEnum("TipoUnidad", [
   "VOLUMEN",
 ]);
 
+export const estadoSolicitudEnum = pgEnum("estado_solicitud", [
+  "PENDIENTE",
+  "ATENDIDO",
+  "DESCARTADO",
+]);
+
 export const categorias = pgTable("categorias", {
   id: text("id").primaryKey(),
   nombre: text("nombre").notNull(),
@@ -322,3 +328,12 @@ export const productosComponentes = pgTable("productos_componentes", {
 }, (t) => [
   primaryKey({ columns: [t.productoId, t.componenteId] }),
 ]);
+
+export const productosSolicitados = pgTable("productos_solicitados", {
+  id: text("id").primaryKey(),
+  nombre: text("nombre").notNull(),
+  cantidadClientes: integer("cantidadClientes").notNull().default(1),
+  estado: estadoSolicitudEnum("estado").notNull().default("PENDIENTE"),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull(),
+});

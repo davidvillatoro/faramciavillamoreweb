@@ -11,11 +11,14 @@ import {
   listarProductos,
   obtenerProducto,
 } from '#lib/server/productos.js'
+import { listarSolicitudes, registrarSolicitud } from '#lib/server/solicitudes.js'
 import {
   puedeModificar,
   requerirPuedeModificar,
+  requerirSesion,
 } from '#lib/server/permisos.js'
 import { leerTexto } from '#lib/validacion/campos.js'
+import { validarSolicitud } from '#lib/validacion/solicitud.js'
 import {
   aDatosProductoCompleto,
   hayErroresProductoCompleto,
@@ -36,7 +39,13 @@ function leerBooleanParam(url: URL, param: string): boolean | undefined {
   return valor === '1'
 }
 
+function leerEstadoSolicitud(valor: string | null): 'PENDIENTE' | 'ATENDIDO' | 'DESCARTADO' | null {
+  if (valor === 'PENDIENTE' || valor === 'ATENDIDO' || valor === 'DESCARTADO') return valor
+  return null
+}
+
 export const load: PageServerLoad = async ({ locals, url }) => {
+  const pestana = url.searchParams.get('tab') === 'solicitados' ? 'solicitados' : 'productos'
   const busqueda = url.searchParams.get('q')?.trim() ?? ''
   const mostrarInactivos = url.searchParams.get('mostrarInactivos') === '1'
   const filtroRequiereReceta = leerBooleanParam(url, 'filtroRequiereReceta')
@@ -50,7 +59,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     Number.isInteger(paginaSolicitada) && paginaSolicitada > 0 ? paginaSolicitada : 1
 
   const resultado = await listarProductos({
-    busqueda,
+    busqueda: pestana === 'productos' ? busqueda : '',
     mostrarInactivos,
     filtroRequiereReceta,
     filtroControlEspecial,
@@ -65,17 +74,22 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const busquedaPos = url.searchParams.get('qpos')?.trim() ?? ''
   const resultadosBusqueda = await buscarProductos(busquedaPos)
 
-  const [categorias, laboratorios, tiposPresentacion, unidadesMedida, componentes] =
+  const busquedaSolicitud = url.searchParams.get('qs')?.trim() ?? ''
+  const estadoSolicitud = leerEstadoSolicitud(url.searchParams.get('estadoSolicitud'))
+
+  const [categorias, laboratorios, tiposPresentacion, unidadesMedida, componentes, solicitudes] =
     await Promise.all([
       listar('categorias'),
       listar('laboratorios'),
       listar('tipos-presentacion'),
       listar('unidades-medida'),
       listar('componentes'),
+      listarSolicitudes({ busqueda: busquedaSolicitud, estado: estadoSolicitud }),
     ])
 
   return {
     ...resultado,
+    pestana,
     busqueda,
     busquedaPos,
     resultadosBusqueda,
@@ -92,10 +106,44 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     unidadesMedida: unidadesMedida.filas,
     componentes: componentes.filas,
     puedeModificar: puedeModificar(locals.usuario),
+    solicitudes,
+    busquedaSolicitud,
+    estadoSolicitud: estadoSolicitud ?? '',
   }
 }
 
 export const actions = {
+  registrarSolicitud: async ({ request, locals }) => {
+    requerirSesion(locals.usuario)
+
+    const formData = await request.formData()
+    const { datos, errores } = validarSolicitud(formData)
+
+    if (Object.keys(errores).length > 0) {
+      return fail(400, {
+        erroresSolicitud: errores,
+        nombreSolicitud: datos.nombre,
+        registrarSolicitudAbierto: true,
+      })
+    }
+
+    try {
+      const fila = await registrarSolicitud(datos.nombre)
+      return {
+        exito:
+          fila.cantidadClientes === 1
+            ? 'Solicitud registrada correctamente.'
+            : `Solicitud registrada. Ahora la pidieron ${fila.cantidadClientes} clientes.`,
+      }
+    } catch (error) {
+      return fail(400, {
+        error: mensajeDeError(error),
+        nombreSolicitud: datos.nombre,
+        registrarSolicitudAbierto: true,
+      })
+    }
+  },
+
   prepararEdicion: async ({ request, locals }) => {
     requerirPuedeModificar(locals.usuario)
 
