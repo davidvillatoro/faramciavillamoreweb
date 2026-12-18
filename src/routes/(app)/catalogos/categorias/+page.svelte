@@ -4,7 +4,6 @@
   import Plus from 'lucide-svelte/icons/plus'
   import Power from 'lucide-svelte/icons/power'
   import BadgeEstado from '#lib/components/BadgeEstado.svelte'
-  import Buscador from '#lib/components/Buscador.svelte'
   import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import CampoTexto from '#lib/components/CampoTexto.svelte'
   import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
@@ -131,20 +130,20 @@
   }
 </script>
 
-<div class="space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h2 class="text-lg font-semibold text-foreground">Categorías</h2>
-      <p class="mt-1 text-sm text-muted-foreground">
+      <h2 class="titulo-pagina">Categorías</h2>
+      <p class="subtitulo-pagina mt-2">
         Clasifica los productos por tipo o línea.
       </p>
     </div>
     <button
       type="button"
       onclick={abrirCrear}
-      class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 {data.puedeModificar ? '' : 'hidden'}"
+      class="boton boton-primario {data.puedeModificar ? '' : 'hidden'}"
     >
-      <Plus size={16} strokeWidth={1.8} />
+      <Plus size={16} strokeWidth={2} />
       Nueva categoría
     </button>
   </div>
@@ -161,7 +160,7 @@
       {#snippet barra()}
         <span class="whitespace-nowrap text-sm text-muted-foreground">{data.total} registros activos</span>
         <div class="w-full sm:w-80">
-          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar categoría..." etiqueta="Buscar" />
+          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar categoría…" etiqueta="Buscar en el catálogo" />
         </div>
         <label class="flex items-center gap-2 text-sm text-muted-foreground">
           <input
@@ -170,7 +169,7 @@
             value="1"
             checked={data.mostrarInactivos}
             onchange={enviarAlCambiar}
-            class="size-4 rounded border-input accent-villamore-turquesa"
+            class="size-4 rounded border-input accent-primary"
           />
           Mostrar inactivos
         </label>
@@ -179,7 +178,7 @@
           aria-label="Ordenar por nombre"
           value={data.orden}
           onchange={enviarAlCambiar}
-          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo w-auto"
         >
           <option value="asc">Nombre A–Z</option>
           <option value="desc">Nombre Z–A</option>
@@ -195,10 +194,10 @@
       {/snippet}
 
       {#snippet fila(categoria)}
-        <td class="font-medium">{formatearTextoVisible(categoria.nombre)}</td>
+        <td class="font-medium text-foreground">{formatearTextoVisible(categoria.nombre)}</td>
         <td class="text-muted-foreground">{categoria.descripcion ?? '—'}</td>
         <td><BadgeEstado activo={categoria.activo} /></td>
-        <td class="whitespace-nowrap text-muted-foreground">
+        <td class="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           {formatearFecha(categoria.updatedAt)}
         </td>
         <td>
@@ -207,19 +206,17 @@
             <button
               type="button"
               onclick={() => abrirEditar(categoria)}
-              class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+              class="boton boton-secundario boton-sm"
             >
-              <Pencil size={14} strokeWidth={1.8} />
+              <Pencil size={14} strokeWidth={2} />
               Editar
             </button>
             <button
               type="button"
               onclick={() => abrirAlternar(categoria)}
-              class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition {categoria.activo
-                ? 'border-destructive/40 text-destructive hover:bg-destructive/10'
-                : 'hover:bg-accent'}"
+              class="boton boton-sm {categoria.activo ? 'boton-peligro-suave' : 'boton-secundario'}"
             >
-              <Power size={14} strokeWidth={1.8} />
+              <Power size={14} strokeWidth={2} />
               {categoria.activo ? 'Desactivar' : 'Activar'}
             </button>
           </div>
@@ -238,9 +235,9 @@
           <button
             type="button"
             onclick={abrirCrear}
-            class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 {data.puedeModificar ? '' : 'hidden'}"
+            class="boton boton-primario {data.puedeModificar ? '' : 'hidden'}"
           >
-            <Plus size={16} strokeWidth={1.8} />
+            <Plus size={16} strokeWidth={2} />
             Nueva categoría
           </button>
         </div>
@@ -265,10 +262,10 @@
     titulo="Nueva categoría"
     descripcion="Completa los datos de la categoría."
   >
-    <div class="space-y-4">
+    <div class="space-y-6">
       {#if errorGeneral && modalCrearAbierto}
         <p
-          class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          class="rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive"
           role="alert"
         >
           {errorGeneral}
@@ -298,14 +295,14 @@
         type="button"
         disabled={procesandoCrear}
         onclick={() => (modalCrearAbierto = false)}
-        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-secundario"
       >
         Cancelar
       </button>
       <button
         type="submit"
         disabled={procesandoCrear}
-        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-primario"
       >
         {procesandoCrear ? 'Guardando…' : 'Guardar'}
       </button>
@@ -330,10 +327,10 @@
     titulo="Editar categoría"
     descripcion="Actualiza los datos de la categoría."
   >
-    <div class="space-y-4">
+    <div class="space-y-6">
       {#if errorGeneral && modalEditarAbierto}
         <p
-          class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          class="rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive"
           role="alert"
         >
           {errorGeneral}
@@ -363,14 +360,14 @@
         type="button"
         disabled={procesandoEditar}
         onclick={() => (modalEditarAbierto = false)}
-        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-secundario"
       >
         Cancelar
       </button>
       <button
         type="submit"
         disabled={procesandoEditar}
-        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-primario"
       >
         {procesandoEditar ? 'Guardando…' : 'Guardar cambios'}
       </button>

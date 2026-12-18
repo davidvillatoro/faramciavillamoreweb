@@ -4,7 +4,6 @@
   import Plus from 'lucide-svelte/icons/plus'
   import Power from 'lucide-svelte/icons/power'
   import BadgeEstado from '#lib/components/BadgeEstado.svelte'
-  import Buscador from '#lib/components/Buscador.svelte'
   import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import CampoTexto from '#lib/components/CampoTexto.svelte'
   import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
@@ -152,23 +151,19 @@
   }
 </script>
 
-<div class="space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+<div class="space-y-6">
+  <section class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h2 class="text-lg font-semibold text-foreground">Clientes</h2>
-      <p class="mt-1 text-sm text-muted-foreground">
-        Clientes registrados de la farmacia.
-      </p>
+      <h2 class="titulo-pagina">Clientes</h2>
+      <p class="subtitulo-pagina mt-2">Directorio de clientes registrados en la farmacia.</p>
     </div>
-    <button
-      type="button"
-      onclick={abrirCrear}
-      class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 {data.puedeModificar ? '' : 'hidden'}"
-    >
-      <Plus size={16} strokeWidth={1.8} />
-      Nuevo cliente
-    </button>
-  </div>
+    {#if data.puedeModificar}
+      <button type="button" onclick={abrirCrear} class="boton boton-primario">
+        <Plus size={16} strokeWidth={2} />
+        Nuevo cliente
+      </button>
+    {/if}
+  </section>
 
   <form method="GET">
     <DataTable
@@ -178,10 +173,11 @@
       totalPaginas={data.totalPaginas}
       etiquetaVacio="No se encontraron clientes."
       enlacePagina={enlacePagina}
+      columnasEsqueleto={6}
     >
       {#snippet barra()}
         <div class="w-full sm:w-64">
-          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar cliente…" etiqueta="Buscar" />
+          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar cliente…" etiqueta="Buscar cliente" />
         </div>
         <label class="flex items-center gap-2 text-sm text-muted-foreground">
           <input
@@ -190,7 +186,7 @@
             value="1"
             checked={data.mostrarInactivos}
             onchange={enviarAlCambiar}
-            class="size-4 rounded border-input accent-villamore-turquesa"
+            class="size-4 rounded border-input accent-primary"
           />
           Mostrar inactivos
         </label>
@@ -199,7 +195,7 @@
           aria-label="Ordenar por nombre"
           value={data.orden}
           onchange={enviarAlCambiar}
-          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo w-auto"
         >
           <option value="asc">Nombre A–Z</option>
           <option value="desc">Nombre Z–A</option>
@@ -213,42 +209,42 @@
         <th>Correo</th>
         <th>Dirección</th>
         <th>Estado</th>
-        <th>Actualizada</th>
+        <th>Actualizado</th>
         <th class="text-right">Acciones</th>
       {/snippet}
 
       {#snippet fila(cliente)}
-        <td class="font-medium">{formatearTextoVisible(cliente.nombre)}</td>
-        <td class="text-muted-foreground">{cliente.cedula ?? '—'}</td>
-        <td class="text-muted-foreground">{cliente.telefono ?? '—'}</td>
+        <td class="font-medium text-foreground">{formatearTextoVisible(cliente.nombre)}</td>
+        <td class="text-muted-foreground tabular-nums">{cliente.cedula ?? '—'}</td>
+        <td class="text-muted-foreground tabular-nums">{cliente.telefono ?? '—'}</td>
         <td class="text-muted-foreground">{cliente.email ?? '—'}</td>
         <td class="max-w-xs truncate text-muted-foreground">{cliente.direccion ?? '—'}</td>
         <td><BadgeEstado activo={cliente.activo} /></td>
-        <td class="whitespace-nowrap text-muted-foreground">
+        <td class="text-xs whitespace-nowrap text-muted-foreground">
           {formatearFecha(cliente.updatedAt)}
         </td>
         <td>
           {#if data.puedeModificar}
-          <div class="flex justify-end gap-2">
-            <button
-              type="button"
-              onclick={() => abrirEditar(cliente)}
-              class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
-            >
-              <Pencil size={14} strokeWidth={1.8} />
-              Editar
-            </button>
-            <button
-              type="button"
-              onclick={() => abrirAlternar(cliente)}
-              class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition {cliente.activo
-                ? 'border-destructive/40 text-destructive hover:bg-destructive/10'
-                : 'hover:bg-accent'}"
-            >
-              <Power size={14} strokeWidth={1.8} />
-              {cliente.activo ? 'Desactivar' : 'Activar'}
-            </button>
-          </div>
+            <div class="flex justify-end gap-1.5">
+              <button
+                type="button"
+                onclick={() => abrirEditar(cliente)}
+                class="boton boton-secundario boton-sm"
+              >
+                <Pencil size={14} strokeWidth={1.9} />
+                Editar
+              </button>
+              <button
+                type="button"
+                onclick={() => abrirAlternar(cliente)}
+                class="boton boton-sm {cliente.activo
+                  ? 'boton-peligro-suave'
+                  : 'boton-secundario'}"
+              >
+                <Power size={14} strokeWidth={1.9} />
+                {cliente.activo ? 'Desactivar' : 'Activar'}
+              </button>
+            </div>
           {/if}
         </td>
       {/snippet}
@@ -259,14 +255,12 @@
           <p class="text-xs text-muted-foreground">
             Ajusta la búsqueda o crea el primer cliente.
           </p>
-          <button
-            type="button"
-            onclick={abrirCrear}
-            class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 {data.puedeModificar ? '' : 'hidden'}"
-          >
-            <Plus size={16} strokeWidth={1.8} />
-            Nuevo cliente
-          </button>
+          {#if data.puedeModificar}
+            <button type="button" onclick={abrirCrear} class="boton boton-primario boton-sm mt-1">
+              <Plus size={15} strokeWidth={2} />
+              Nuevo cliente
+            </button>
+          {/if}
         </div>
       {/snippet}
     </DataTable>
@@ -292,7 +286,7 @@
     <div class="space-y-4">
       {#if errorGeneral && modalCrearAbierto}
         <p
-          class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          class="rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive"
           role="alert"
         >
           {errorGeneral}
@@ -350,15 +344,11 @@
         type="button"
         disabled={procesandoCrear}
         onclick={() => (modalCrearAbierto = false)}
-        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-secundario"
       >
         Cancelar
       </button>
-      <button
-        type="submit"
-        disabled={procesandoCrear}
-        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="submit" disabled={procesandoCrear} class="boton boton-primario">
         {procesandoCrear ? 'Guardando…' : 'Guardar'}
       </button>
     {/snippet}
@@ -385,7 +375,7 @@
     <div class="space-y-4">
       {#if errorGeneral && modalEditarAbierto}
         <p
-          class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          class="rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive"
           role="alert"
         >
           {errorGeneral}
@@ -443,15 +433,11 @@
         type="button"
         disabled={procesandoEditar}
         onclick={() => (modalEditarAbierto = false)}
-        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-secundario"
       >
         Cancelar
       </button>
-      <button
-        type="submit"
-        disabled={procesandoEditar}
-        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="submit" disabled={procesandoEditar} class="boton boton-primario">
         {procesandoEditar ? 'Guardando…' : 'Guardar cambios'}
       </button>
     {/snippet}

@@ -5,7 +5,6 @@
   import Plus from 'lucide-svelte/icons/plus'
   import Power from 'lucide-svelte/icons/power'
   import BadgeEstado from '#lib/components/BadgeEstado.svelte'
-  import Buscador from '#lib/components/Buscador.svelte'
   import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import BuscadorProductos from '#lib/components/BuscadorProductos.svelte'
   import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
@@ -172,28 +171,27 @@
   }
 </script>
 
-<div class="space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+<div class="space-y-6">
+  <section class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h2 class="text-lg font-semibold text-foreground">Productos</h2>
-      <p class="mt-1 text-sm text-muted-foreground">
-        Productos, presentaciones y componentes asociados.
+      <h2 class="titulo-pagina">Productos</h2>
+      <p class="subtitulo-pagina mt-2">
+        Catálogo de productos, presentaciones y componentes asociados.
       </p>
     </div>
     {#if data.puedeModificar}
-      <button
-        type="button"
-        onclick={abrirCrear}
-        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-      >
-        <Plus size={16} strokeWidth={1.8} />
+      <button type="button" onclick={abrirCrear} class="boton boton-primario">
+        <Plus size={16} strokeWidth={2} />
         Nuevo producto
       </button>
     {/if}
-  </div>
+  </section>
 
-  <section class="rounded-xl border bg-card p-5">
-    <h3 class="mb-2 text-sm font-semibold">Búsqueda rápida</h3>
+  <section class="tarjeta p-5">
+    <div class="mb-3">
+      <h3 class="seccion-titulo">Búsqueda rápida</h3>
+      <p class="mt-0.5 text-sm text-muted-foreground">Encuentra un producto por nombre o código.</p>
+    </div>
     <form method="GET">
       <BuscadorProductos
         bind:valor={terminoBusquedaPos}
@@ -210,10 +208,11 @@
       totalPaginas={data.totalPaginas}
       etiquetaVacio="No se encontraron productos."
       enlacePagina={enlacePagina}
+      columnasEsqueleto={7}
     >
       {#snippet barra()}
         <div class="w-full sm:w-64">
-          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar producto�" etiqueta="Buscar producto" />
+          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar producto…" etiqueta="Buscar producto" />
         </div>
         <label class="flex items-center gap-2 text-sm text-muted-foreground">
           <input
@@ -222,7 +221,7 @@
             value="1"
             checked={data.filtroRequiereReceta === true}
             onchange={enviarAlCambiar}
-            class="size-4 rounded border-input accent-villamore-turquesa"
+            class="size-4 rounded border-input accent-primary"
           />
           Requiere receta
         </label>
@@ -233,7 +232,7 @@
             value="1"
             checked={data.filtroControlEspecial === true}
             onchange={enviarAlCambiar}
-            class="size-4 rounded border-input accent-villamore-turquesa"
+            class="size-4 rounded border-input accent-primary"
           />
           Control especial
         </label>
@@ -244,7 +243,7 @@
             value="1"
             checked={data.filtroEsServicio === true}
             onchange={enviarAlCambiar}
-            class="size-4 rounded border-input accent-villamore-turquesa"
+            class="size-4 rounded border-input accent-primary"
           />
           Servicio
         </label>
@@ -253,9 +252,9 @@
           aria-label="Filtrar por categoría"
           value={data.categoriaId ?? ''}
           onchange={enviarAlCambiar}
-          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo w-auto"
         >
-          <option value="">Todas</option>
+          <option value="">Todas las categorías</option>
           {#each data.categorias as categoria (categoria.id)}
             <option value={categoria.id}>{formatearTextoVisible(categoria.nombre)}</option>
           {/each}
@@ -265,9 +264,9 @@
           aria-label="Filtrar por laboratorio"
           value={data.laboratorioId ?? ''}
           onchange={enviarAlCambiar}
-          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo w-auto"
         >
-          <option value="">Todos</option>
+          <option value="">Todos los laboratorios</option>
           {#each data.laboratorios as laboratorio (laboratorio.id)}
             <option value={laboratorio.id}>{formatearTextoVisible(laboratorio.nombre)}</option>
           {/each}
@@ -277,7 +276,7 @@
           aria-label="Ordenar por nombre"
           value={data.orden}
           onchange={enviarAlCambiar}
-          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo w-auto"
         >
           <option value="asc">Nombre A–Z</option>
           <option value="desc">Nombre Z–A</option>
@@ -298,34 +297,46 @@
       {/snippet}
 
       {#snippet fila(producto)}
-        <td class="font-medium">{formatearTextoVisible(producto.nombre)}</td>
-        <td class="text-muted-foreground">{producto.codigo ?? '—'}</td>
+        <td class="font-medium text-foreground">{formatearTextoVisible(producto.nombre)}</td>
+        <td class="font-mono text-xs text-muted-foreground">{producto.codigo ?? '—'}</td>
         <td class="text-muted-foreground">{buscarCategoria(producto.categoriaId)}</td>
         <td class="text-muted-foreground">{buscarLaboratorio(producto.laboratorioId)}</td>
-        <td class="text-muted-foreground">{producto.totalPresentaciones}</td>
-        <td class="text-muted-foreground">{producto.requiereReceta ? 'Sí' : 'No'}</td>
-        <td class="text-muted-foreground">{producto.controlEspecial ? 'Sí' : 'No'}</td>
+        <td class="text-muted-foreground tabular-nums">{producto.totalPresentaciones}</td>
+        <td>
+          {#if producto.requiereReceta}
+            <span class="badge-base badge-aviso">Sí</span>
+          {:else}
+            <span class="text-muted-foreground">No</span>
+          {/if}
+        </td>
+        <td>
+          {#if producto.controlEspecial}
+            <span class="badge-base badge-neutro">Sí</span>
+          {:else}
+            <span class="text-muted-foreground">No</span>
+          {/if}
+        </td>
         <td class="text-muted-foreground">{producto.esServicio ? 'Sí' : 'No'}</td>
         <td><BadgeEstado activo={producto.activo} /></td>
         <td>
           {#if data.puedeModificar}
-            <div class="flex justify-end gap-2">
+            <div class="flex justify-end gap-1.5">
               <button
                 type="button"
                 onclick={() => abrirEditar(producto)}
-                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+                class="boton boton-secundario boton-sm"
               >
-                <Pencil size={14} strokeWidth={1.8} />
+                <Pencil size={14} strokeWidth={1.9} />
                 Editar
               </button>
               <button
                 type="button"
                 onclick={() => abrirAlternar(producto)}
-                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition {producto.activo
-                  ? 'border-destructive/40 text-destructive hover:bg-destructive/10'
-                  : 'hover:bg-accent'}"
+                class="boton boton-sm {producto.activo
+                  ? 'boton-peligro-suave'
+                  : 'boton-secundario'}"
               >
-                <Power size={14} strokeWidth={1.8} />
+                <Power size={14} strokeWidth={1.9} />
                 {producto.activo ? 'Desactivar' : 'Activar'}
               </button>
             </div>
@@ -340,12 +351,8 @@
             Ajusta la búsqueda o crea el primer producto.
           </p>
           {#if data.puedeModificar}
-            <button
-              type="button"
-              onclick={abrirCrear}
-              class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-            >
-              <Plus size={16} strokeWidth={1.8} />
+            <button type="button" onclick={abrirCrear} class="boton boton-primario boton-sm mt-1">
+              <Plus size={15} strokeWidth={2} />
               Nuevo producto
             </button>
           {/if}
@@ -387,15 +394,11 @@
         type="button"
         disabled={procesandoCrear}
         onclick={() => (modalCrearAbierto = false)}
-        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-secundario"
       >
         Cancelar
       </button>
-      <button
-        type="submit"
-        disabled={procesandoCrear}
-        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="submit" disabled={procesandoCrear} class="boton boton-primario">
         {procesandoCrear ? 'Guardando…' : 'Guardar producto completo'}
       </button>
     {/snippet}
@@ -448,15 +451,11 @@
         type="button"
         disabled={procesandoEditar}
         onclick={() => (modalEditarAbierto = false)}
-        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-secundario"
       >
         Cancelar
       </button>
-      <button
-        type="submit"
-        disabled={procesandoEditar}
-        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="submit" disabled={procesandoEditar} class="boton boton-primario">
         {procesandoEditar ? 'Guardando…' : 'Guardar cambios'}
       </button>
     {/snippet}

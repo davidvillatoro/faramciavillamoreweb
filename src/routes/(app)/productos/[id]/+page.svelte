@@ -2,11 +2,13 @@
   import { formatearTextoVisible } from '#lib/texto.js'
   import { enhance } from '$app/forms'
   import { untrack } from 'svelte'
+  import ArrowLeft from 'lucide-svelte/icons/arrow-left'
   import Pencil from 'lucide-svelte/icons/pencil'
   import Power from 'lucide-svelte/icons/power'
   import BadgeEstado from '#lib/components/BadgeEstado.svelte'
   import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
+  import EtiquetaEstado from '#lib/components/EtiquetaEstado.svelte'
   import FormularioModal from '#lib/components/FormularioModal.svelte'
   import PresentacionForm from '#lib/components/PresentacionForm.svelte'
   import ProductoCompletoForm from '#lib/components/ProductoCompletoForm.svelte'
@@ -182,54 +184,78 @@
   }
 </script>
 
-<div class="space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
-    <div>
-      <h2 class="text-lg font-semibold text-foreground">{formatearTextoVisible(data.producto.nombre)}</h2>
-      <p class="mt-1 text-sm text-muted-foreground">
-        {data.producto.codigo ?? 'Sin código'}
-      </p>
+<div class="space-y-6">
+  <section class="space-y-3">
+    <a href="/productos" class="enlace-sutil inline-flex items-center gap-1.5 text-sm">
+      <ArrowLeft size={15} strokeWidth={1.8} />
+      Volver a productos
+    </a>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h2 class="titulo-pagina">{formatearTextoVisible(data.producto.nombre)}</h2>
+        <p class="mt-1 text-sm text-muted-foreground">
+          Código: {data.producto.codigo ?? 'Sin código'}
+        </p>
+      </div>
+      {#if data.puedeModificar}
+        <button
+          type="button"
+          onclick={() => (modalCompletoAbierto = true)}
+          class="boton boton-primario"
+        >
+          <Pencil size={16} strokeWidth={1.8} />
+          Editar producto completo
+        </button>
+      {/if}
     </div>
-    {#if data.puedeModificar}
-      <button
-        type="button"
-        onclick={() => (modalCompletoAbierto = true)}
-        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-      >
-        <Pencil size={16} strokeWidth={1.8} />
-        Editar producto completo
-      </button>
-    {/if}
-  </div>
+  </section>
 
-  <section class="rounded-xl border bg-card p-5 text-sm">
-    <h3 class="mb-3 text-base font-semibold">Datos del producto</h3>
-    <dl class="grid gap-1 text-sm sm:grid-cols-2">
-      <div class="flex justify-between gap-4">
+  <section class="tarjeta p-5">
+    <h3 class="seccion-titulo mb-4">Datos del producto</h3>
+    <dl class="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+      <div class="flex items-center justify-between gap-4 border-b border-border pb-3">
         <dt class="text-muted-foreground">Categoría</dt>
-        <dd>{buscarCategoria(data.producto.categoriaId)}</dd>
+        <dd class="font-medium text-foreground">{buscarCategoria(data.producto.categoriaId)}</dd>
       </div>
-      <div class="flex justify-between gap-4">
+      <div class="flex items-center justify-between gap-4 border-b border-border pb-3">
         <dt class="text-muted-foreground">Laboratorio</dt>
-        <dd>{buscarLaboratorio(data.producto.laboratorioId)}</dd>
+        <dd class="font-medium text-foreground">{buscarLaboratorio(data.producto.laboratorioId)}</dd>
       </div>
-      <div class="flex justify-between gap-4">
+      <div class="flex items-center justify-between gap-4 border-b border-border pb-3">
         <dt class="text-muted-foreground">Requiere receta</dt>
-        <dd>{data.producto.requiereReceta ? 'Sí' : 'No'}</dd>
+        <dd>
+          {#if data.producto.requiereReceta}
+            <EtiquetaEstado tono="aviso">Sí</EtiquetaEstado>
+          {:else}
+            <EtiquetaEstado tono="neutro">No</EtiquetaEstado>
+          {/if}
+        </dd>
       </div>
-      <div class="flex justify-between gap-4">
+      <div class="flex items-center justify-between gap-4 border-b border-border pb-3">
         <dt class="text-muted-foreground">Control especial</dt>
-        <dd>{data.producto.controlEspecial ? 'Sí' : 'No'}</dd>
+        <dd>
+          {#if data.producto.controlEspecial}
+            <EtiquetaEstado tono="peligro">Sí</EtiquetaEstado>
+          {:else}
+            <EtiquetaEstado tono="neutro">No</EtiquetaEstado>
+          {/if}
+        </dd>
       </div>
-      <div class="flex justify-between gap-4">
+      <div class="flex items-center justify-between gap-4">
         <dt class="text-muted-foreground">Servicio</dt>
-        <dd>{data.producto.esServicio ? 'Sí' : 'No'}</dd>
+        <dd>
+          {#if data.producto.esServicio}
+            <EtiquetaEstado tono="teal">Sí</EtiquetaEstado>
+          {:else}
+            <EtiquetaEstado tono="neutro">No</EtiquetaEstado>
+          {/if}
+        </dd>
       </div>
     </dl>
   </section>
 
-  <section>
-    <h3 class="mb-2 text-base font-semibold">Presentaciones</h3>
+  <section class="space-y-3">
+    <h3 class="seccion-titulo">Presentaciones</h3>
     <DataTable
       filas={data.presentaciones}
       total={data.presentaciones.length}
@@ -249,23 +275,23 @@
         <th class="text-right">Acciones</th>
       {/snippet}
       {#snippet fila(presentacion)}
-        <td class="font-medium">{buscarTipo(presentacion.tipoPresentacionId)}</td>
+        <td class="font-medium text-foreground">{buscarTipo(presentacion.tipoPresentacionId)}</td>
         <td class="text-muted-foreground">{buscarUnidad(presentacion.unidadMedidaId)}</td>
-        <td class="text-muted-foreground">{presentacion.precioVenta}</td>
-        <td class="text-muted-foreground">{presentacion.precioCosto ?? '—'}</td>
-        <td class="text-muted-foreground">
+        <td class="tabular-nums text-muted-foreground">{presentacion.precioVenta}</td>
+        <td class="tabular-nums text-muted-foreground">{presentacion.precioCosto ?? '—'}</td>
+        <td class="tabular-nums text-muted-foreground">
           {presentacion.margenPorcentaje !== null ? `${presentacion.margenPorcentaje}%` : '—'}
         </td>
         <td class="text-muted-foreground">{presentacion.codigoBarras ?? '—'}</td>
-        <td class="text-muted-foreground">{presentacion.stockMinimo}</td>
+        <td class="tabular-nums text-muted-foreground">{presentacion.stockMinimo}</td>
         <td><BadgeEstado activo={presentacion.activo} /></td>
         <td>
           {#if data.puedeModificar}
-            <div class="flex justify-end gap-2">
+            <div class="flex justify-end gap-2 opacity-80 transition-opacity group-hover:opacity-100">
               <button
                 type="button"
                 onclick={() => abrirEditar(presentacion)}
-                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+                class="boton boton-secundario boton-sm"
               >
                 <Pencil size={14} strokeWidth={1.8} />
                 Editar
@@ -273,9 +299,9 @@
               <button
                 type="button"
                 onclick={() => abrirAlternar(presentacion)}
-                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition {presentacion.activo
-                  ? 'border-destructive/40 text-destructive hover:bg-destructive/10'
-                  : 'hover:bg-accent'}"
+                class="boton boton-sm {presentacion.activo
+                  ? 'boton-peligro-suave'
+                  : 'boton-secundario'}"
               >
                 <Power size={14} strokeWidth={1.8} />
                 {presentacion.activo ? 'Desactivar' : 'Activar'}
@@ -288,8 +314,8 @@
   </section>
 
   {#if data.puedeModificar}
-    <section>
-      <h3 class="mb-2 text-base font-semibold">Componentes</h3>
+    <section class="tarjeta p-5">
+      <h3 class="seccion-titulo mb-4">Componentes</h3>
       <form method="POST" action="?/guardarComponentes">
         <input type="hidden" name="productoId" value={data.producto.id} />
         {#each componentesSeleccionados as componenteId (componenteId)}
@@ -300,11 +326,8 @@
           seleccionados={componentesSeleccionados}
           alCambiar={(ids) => (componentesSeleccionados = ids)}
         />
-        <div class="mt-3 flex justify-end">
-          <button
-            type="submit"
-            class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-          >
+        <div class="mt-4 flex justify-end">
+          <button type="submit" class="boton boton-primario">
             Guardar componentes
           </button>
         </div>
@@ -323,28 +346,25 @@
           await update()
         }
       }}
+      class="tarjeta space-y-4 p-5"
     >
-      <h3 class="text-base font-semibold">Nueva presentación</h3>
+      <h3 class="seccion-titulo">Nueva presentación</h3>
       <PresentacionForm
         datos={datosNueva}
         errores={erroresNueva}
         tipos={data.tipos}
         unidades={data.unidades}
       />
-      <div class="flex justify-end gap-2">
+      <div class="flex justify-end gap-2 border-t border-border pt-4">
         <button
           type="button"
           disabled={procesando}
           onclick={() => (procesando = false)}
-          class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+          class="boton boton-secundario"
         >
           Cancelar
         </button>
-        <button
-          type="submit"
-          disabled={procesando}
-          class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <button type="submit" disabled={procesando} class="boton boton-primario">
           {procesando ? 'Guardando…' : 'Guardar'}
         </button>
       </div>
@@ -380,15 +400,11 @@
         type="button"
         disabled={procesandoEditar}
         onclick={() => (modalEditarAbierto = false)}
-        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-secundario"
       >
         Cancelar
       </button>
-      <button
-        type="submit"
-        disabled={procesandoEditar}
-        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="submit" disabled={procesandoEditar} class="boton boton-primario">
         {procesandoEditar ? 'Guardando…' : 'Guardar cambios'}
       </button>
     {/snippet}
@@ -469,15 +485,11 @@
         type="button"
         disabled={procesandoCompleto}
         onclick={() => (modalCompletoAbierto = false)}
-        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-secundario"
       >
         Cancelar
       </button>
-      <button
-        type="submit"
-        disabled={procesandoCompleto}
-        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="submit" disabled={procesandoCompleto} class="boton boton-primario">
         {procesandoCompleto ? 'Guardando…' : 'Guardar cambios'}
       </button>
     {/snippet}

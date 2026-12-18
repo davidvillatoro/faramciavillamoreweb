@@ -36,8 +36,7 @@
   )
   const resultadoNegativo = $derived(resultado < 0)
 
-  const clasesCampo =
-    'w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2'
+  const clasesCampo = 'campo'
 </script>
 
 <FormularioModal
@@ -48,7 +47,7 @@
   <div class="space-y-4">
     {#if error || Object.keys(errores).length > 0}
       <div
-        class="space-y-1 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        class="space-y-1 rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive"
         role="alert"
       >
         {#if error}
@@ -60,65 +59,68 @@
       </div>
     {/if}
 
-    <div class="rounded-lg border bg-accent/40 p-3 text-sm">
-      <p class="font-medium">{inventario.nombreProducto} · {inventario.nombreTipoPresentacion}</p>
+    <div class="rounded-xl border border-primary/20 bg-accent p-3.5 text-sm">
+      <p class="font-semibold text-foreground">
+        {inventario.nombreProducto} · {inventario.nombreTipoPresentacion}
+      </p>
       <p class="mt-1 text-xs text-muted-foreground">Lote {inventario.numeroLote}</p>
       <p class="mt-2 text-xs text-muted-foreground">
-        Cantidad actual: <strong class="font-semibold text-foreground">{inventario.cantidad}</strong>
+        Cantidad actual: <strong class="font-semibold text-foreground tabular-nums">{inventario.cantidad}</strong>
       </p>
     </div>
 
     <input type="hidden" name="inventarioId" value={inventario.id} />
 
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium" for="tipo">Tipo de ajuste</label>
+    <div>
+      <label class="campo-etiqueta" for="tipo">Tipo de ajuste</label>
       <select id="tipo" name="tipo" bind:value={tipo} class={clasesCampo}>
         <option value="aumento">Aumento</option>
         <option value="disminucion">Disminución</option>
       </select>
       {#if errores.tipo}
-        <p class="text-xs font-medium text-destructive" role="alert">{errores.tipo}</p>
+        <p class="campo-error" role="alert">{errores.tipo}</p>
       {/if}
     </div>
 
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium" for="cantidad">Cantidad</label>
+    <div>
+      <label class="campo-etiqueta" for="cantidad">Cantidad</label>
       <input
         id="cantidad"
+        data-autofocus
         name="cantidad"
         type="number"
         min="1"
         step="1"
         bind:value={cantidad}
         required
-        class={clasesCampo}
+        class="campo tabular-nums {errores.cantidad ? 'campo-con-error' : ''}"
         placeholder="Unidades a ajustar"
         aria-invalid={errores.cantidad ? true : undefined}
       />
       {#if errores.cantidad}
-        <p class="text-xs font-medium text-destructive" role="alert">{errores.cantidad}</p>
+        <p class="campo-error" role="alert">{errores.cantidad}</p>
       {/if}
     </div>
 
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium" for="motivo">Motivo</label>
+    <div>
+      <label class="campo-etiqueta" for="motivo">Motivo</label>
       <textarea
         id="motivo"
         name="motivo"
         rows="3"
         bind:value={motivo}
         required
-        class={clasesCampo}
+        class="campo {errores.motivo ? 'campo-con-error' : ''}"
         placeholder="Ej. Merma por daño, conteo físico, corrección"
         aria-invalid={errores.motivo ? true : undefined}
       ></textarea>
       {#if errores.motivo}
-        <p class="text-xs font-medium text-destructive" role="alert">{errores.motivo}</p>
+        <p class="campo-error" role="alert">{errores.motivo}</p>
       {/if}
     </div>
 
-    <p class="text-sm {resultadoNegativo ? 'font-medium text-destructive' : 'text-muted-foreground'}">
-      Cantidad resultante: <strong class="font-semibold">{resultado}</strong>
+    <p class="rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 text-sm {resultadoNegativo ? 'font-medium text-destructive' : 'text-muted-foreground'}">
+      Cantidad resultante: <strong class="font-semibold text-foreground tabular-nums">{resultado}</strong>
       {#if resultadoNegativo}
         — no se puede disminuir por debajo de cero
       {/if}
@@ -130,14 +132,14 @@
       type="button"
       disabled={procesando}
       onclick={() => (abrir = false)}
-      class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+      class="boton boton-secundario"
     >
       Cancelar
     </button>
     <button
       type="submit"
       disabled={procesando || resultadoNegativo}
-      class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+      class="boton boton-primario"
     >
       {procesando ? 'Ajustando…' : 'Aplicar ajuste'}
     </button>

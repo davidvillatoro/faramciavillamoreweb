@@ -30,7 +30,7 @@
     {placeholder}
     value={valor}
     oninput={(evento) => (valor = evento.currentTarget.value)}
-    class="w-full rounded-lg border bg-background py-2 pl-9 pr-9 text-sm outline-none ring-ring transition focus-visible:ring-2"
+    class="campo pl-9 pr-9"
   />
   {#if valor !== ''}
     <button
@@ -38,9 +38,9 @@
       aria-label="Limpiar búsqueda"
       title="Limpiar búsqueda"
       onclick={() => (valor = '')}
-      class="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition hover:bg-accent hover:text-accent-foreground"
+      class="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
     >
-      <X size={14} strokeWidth={1.8} />
+      <X size={14} strokeWidth={1.9} />
     </button>
   {/if}
 </div>

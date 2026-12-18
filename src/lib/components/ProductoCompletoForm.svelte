@@ -88,9 +88,6 @@
     ),
   )
 
-  const clasesCampo =
-    'w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2'
-
   function agregarPresentacion(): void {
     presentaciones.push(crearPresentacionEstado())
   }
@@ -128,7 +125,7 @@
 <div class="space-y-5">
   {#if error || errores.general.length > 0}
     <div
-      class="space-y-1 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+      class="space-y-1 rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-3 text-sm text-destructive"
       role="alert"
     >
       {#if error}
@@ -141,7 +138,7 @@
   {/if}
 
   <section class="space-y-3">
-    <h3 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Producto</h3>
+    <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Producto</h3>
 
     <div class="grid gap-4 sm:grid-cols-2">
       <CampoTexto
@@ -172,9 +169,9 @@
         />
       </div>
 
-      <div class="space-y-1.5">
-        <label class="text-sm font-medium" for="categoriaId">Categoría</label>
-        <select id="categoriaId" name="categoriaId" bind:value={categoriaId} class={clasesCampo}>
+      <div>
+        <label class="campo-etiqueta" for="categoriaId">Categoría</label>
+        <select id="categoriaId" name="categoriaId" bind:value={categoriaId} class="campo">
           <option value="">Sin categoría</option>
           {#each categorias as categoria (categoria.id)}
             <option value={categoria.id}>{categoria.nombre}</option>
@@ -182,9 +179,9 @@
         </select>
       </div>
 
-      <div class="space-y-1.5">
-        <label class="text-sm font-medium" for="laboratorioId">Laboratorio</label>
-        <select id="laboratorioId" name="laboratorioId" bind:value={laboratorioId} class={clasesCampo}>
+      <div>
+        <label class="campo-etiqueta" for="laboratorioId">Laboratorio</label>
+        <select id="laboratorioId" name="laboratorioId" bind:value={laboratorioId} class="campo">
           <option value="">Sin laboratorio</option>
           {#each laboratorios as laboratorio (laboratorio.id)}
             <option value={laboratorio.id}>{laboratorio.nombre}</option>
@@ -193,17 +190,35 @@
       </div>
     </div>
 
-    <div class="flex flex-wrap gap-4 rounded-lg border p-3">
-      <label class="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="requiereReceta" value="true" bind:checked={requiereReceta} />
+    <div class="flex flex-wrap gap-4 rounded-xl border border-border bg-secondary/40 p-3.5">
+      <label class="flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
+        <input
+          type="checkbox"
+          name="requiereReceta"
+          value="true"
+          bind:checked={requiereReceta}
+          class="size-4 rounded border-input accent-primary"
+        />
         Requiere receta
       </label>
-      <label class="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="controlEspecial" value="true" bind:checked={controlEspecial} />
+      <label class="flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
+        <input
+          type="checkbox"
+          name="controlEspecial"
+          value="true"
+          bind:checked={controlEspecial}
+          class="size-4 rounded border-input accent-primary"
+        />
         Control especial
       </label>
-      <label class="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="esServicio" value="true" bind:checked={esServicio} />
+      <label class="flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
+        <input
+          type="checkbox"
+          name="esServicio"
+          value="true"
+          bind:checked={esServicio}
+          class="size-4 rounded border-input accent-primary"
+        />
         Servicio
       </label>
     </div>
@@ -211,15 +226,15 @@
 
   <section class="space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h3 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+      <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         Presentaciones y lotes
       </h3>
       <button
         type="button"
         onclick={agregarPresentacion}
-        class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+        class="boton boton-secundario boton-sm"
       >
-        <Plus size={13} strokeWidth={1.8} />
+        <Plus size={14} strokeWidth={1.8} />
         Agregar presentación
       </button>
     </div>
@@ -248,7 +263,7 @@
   </section>
 
   <section class="space-y-3">
-    <h3 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Componentes</h3>
+    <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Componentes</h3>
 
     {#each componenteIds as id (id)}
       <input type="hidden" name="componenteIds" value={id} />

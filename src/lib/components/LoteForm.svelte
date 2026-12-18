@@ -19,8 +19,9 @@
   let precioCostoUnitario = $state('')
   let estado = $state<string>('DISPONIBLE')
 
-  const clasesCampo =
-    'w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2'
+  function claseCampo(conError: boolean): string {
+    return `campo ${conError ? 'campo-con-error' : ''}`
+  }
 
   function alCambiarCantidad(evento: Event): void {
     cantidad = (evento.currentTarget as HTMLInputElement).value
@@ -32,8 +33,8 @@
 
 <div class="space-y-4">
   <div class="grid gap-4 sm:grid-cols-2">
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium" for="numero">
+    <div>
+      <label class="campo-etiqueta" for="numero">
         Número de lote<span class="text-destructive" aria-hidden="true"> *</span>
       </label>
       <input
@@ -42,17 +43,17 @@
         type="text"
         bind:value={numero}
         required
-        class={clasesCampo}
+        class={claseCampo(Boolean(errores.numero))}
         placeholder="Ej. LOT-2026-001"
         aria-invalid={errores.numero ? true : undefined}
       />
       {#if errores.numero}
-        <p class="text-xs font-medium text-destructive" role="alert">{errores.numero}</p>
+        <p class="campo-error" role="alert">{errores.numero}</p>
       {/if}
     </div>
 
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium" for="productoId">
+    <div>
+      <label class="campo-etiqueta" for="productoId">
         Producto<span class="text-destructive" aria-hidden="true"> *</span>
       </label>
       <select
@@ -60,7 +61,7 @@
         name="productoId"
         bind:value={productoId}
         required
-        class={clasesCampo}
+        class={claseCampo(Boolean(errores.productoId))}
         aria-invalid={errores.productoId ? true : undefined}
       >
         <option value="">Selecciona un producto</option>
@@ -69,27 +70,27 @@
         {/each}
       </select>
       {#if errores.productoId}
-        <p class="text-xs font-medium text-destructive" role="alert">{errores.productoId}</p>
+        <p class="campo-error" role="alert">{errores.productoId}</p>
       {/if}
     </div>
 
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium" for="fechaRecepcion">Fecha de recepción</label>
+    <div>
+      <label class="campo-etiqueta" for="fechaRecepcion">Fecha de recepción</label>
       <input
         id="fechaRecepcion"
         name="fechaRecepcion"
         type="date"
         bind:value={fechaRecepcion}
-        class={clasesCampo}
+        class={claseCampo(Boolean(errores.fechaRecepcion))}
         aria-invalid={errores.fechaRecepcion ? true : undefined}
       />
       {#if errores.fechaRecepcion}
-        <p class="text-xs font-medium text-destructive" role="alert">{errores.fechaRecepcion}</p>
+        <p class="campo-error" role="alert">{errores.fechaRecepcion}</p>
       {/if}
     </div>
 
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium" for="fechaVencimiento">
+    <div>
+      <label class="campo-etiqueta" for="fechaVencimiento">
         Fecha de vencimiento<span class="text-destructive" aria-hidden="true"> *</span>
       </label>
       <input
@@ -98,16 +99,16 @@
         type="date"
         bind:value={fechaVencimiento}
         required
-        class={clasesCampo}
+        class={claseCampo(Boolean(errores.fechaVencimiento))}
         aria-invalid={errores.fechaVencimiento ? true : undefined}
       />
       {#if errores.fechaVencimiento}
-        <p class="text-xs font-medium text-destructive" role="alert">{errores.fechaVencimiento}</p>
+        <p class="campo-error" role="alert">{errores.fechaVencimiento}</p>
       {/if}
     </div>
 
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium" for="cantidad">
+    <div>
+      <label class="campo-etiqueta" for="cantidad">
         Cantidad del lote<span class="text-destructive" aria-hidden="true"> *</span>
       </label>
       <input
@@ -119,16 +120,16 @@
         value={cantidad}
         oninput={alCambiarCantidad}
         required
-        class={clasesCampo}
+        class="tabular-nums {claseCampo(Boolean(errores.cantidad))}"
         aria-invalid={errores.cantidad ? true : undefined}
       />
       {#if errores.cantidad}
-        <p class="text-xs font-medium text-destructive" role="alert">{errores.cantidad}</p>
+        <p class="campo-error" role="alert">{errores.cantidad}</p>
       {/if}
     </div>
 
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium" for="cantidadDisponible">Cantidad disponible</label>
+    <div>
+      <label class="campo-etiqueta" for="cantidadDisponible">Cantidad disponible</label>
       <input
         id="cantidadDisponible"
         name="cantidadDisponible"
@@ -136,17 +137,17 @@
         min="0"
         step="1"
         bind:value={cantidadDisponible}
-        class={clasesCampo}
+        class="tabular-nums {claseCampo(Boolean(errores.cantidadDisponible))}"
         placeholder="Igual a la cantidad del lote"
         aria-invalid={errores.cantidadDisponible ? true : undefined}
       />
       {#if errores.cantidadDisponible}
-        <p class="text-xs font-medium text-destructive" role="alert">{errores.cantidadDisponible}</p>
+        <p class="campo-error" role="alert">{errores.cantidadDisponible}</p>
       {/if}
     </div>
 
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium" for="precioCostoUnitario">Costo unitario</label>
+    <div>
+      <label class="campo-etiqueta" for="precioCostoUnitario">Costo unitario</label>
       <input
         id="precioCostoUnitario"
         name="precioCostoUnitario"
@@ -154,18 +155,18 @@
         min="0"
         step="0.01"
         bind:value={precioCostoUnitario}
-        class={clasesCampo}
+        class="tabular-nums {claseCampo(Boolean(errores.precioCostoUnitario))}"
         placeholder="Opcional"
         aria-invalid={errores.precioCostoUnitario ? true : undefined}
       />
       {#if errores.precioCostoUnitario}
-        <p class="text-xs font-medium text-destructive" role="alert">{errores.precioCostoUnitario}</p>
+        <p class="campo-error" role="alert">{errores.precioCostoUnitario}</p>
       {/if}
     </div>
 
-    <div class="space-y-1.5">
-      <label class="text-sm font-medium" for="estado">Estado</label>
-      <select id="estado" name="estado" bind:value={estado} class={clasesCampo}>
+    <div>
+      <label class="campo-etiqueta" for="estado">Estado</label>
+      <select id="estado" name="estado" bind:value={estado} class="campo">
         {#each ESTADOS_LOTE_FORMULARIO as opcion (opcion)}
           <option value={opcion}>{opcion}</option>
         {/each}

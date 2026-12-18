@@ -4,7 +4,6 @@
   import ClipboardList from 'lucide-svelte/icons/clipboard-list'
   import PackageCheck from 'lucide-svelte/icons/package-check'
   import TriangleAlert from 'lucide-svelte/icons/triangle-alert'
-  import Buscador from '#lib/components/Buscador.svelte'
   import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
   import StatCard from '#lib/components/StatCard.svelte'
@@ -28,31 +27,23 @@
   }
 </script>
 
-<div class="space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+<div class="space-y-6">
+  <section class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h2 class="text-lg font-semibold text-foreground">Inventario</h2>
-      <p class="mt-1 text-sm text-muted-foreground">
-        Existencias disponibles por producto y presentación.
-      </p>
+      <h2 class="titulo-pagina">Inventario</h2>
+      <p class="subtitulo-pagina mt-2">Existencias disponibles por producto y presentación.</p>
     </div>
     <div class="flex flex-wrap gap-2">
-      <a
-        href="/inventario/lotes"
-        class="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent"
-      >
-        <ClipboardList size={16} strokeWidth={1.8} />
+      <a href="/inventario/lotes" class="boton boton-secundario">
+        <ClipboardList size={16} strokeWidth={1.9} />
         Lotes
       </a>
-      <a
-        href="/inventario/alertas"
-        class="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent"
-      >
-        <TriangleAlert size={16} strokeWidth={1.8} />
-        Alertas
+      <a href="/inventario/alertas" class="boton boton-secundario">
+        <TriangleAlert size={16} strokeWidth={1.9} />
+        Vencimientos y stock
       </a>
     </div>
-  </div>
+  </section>
 
   <section class="grid gap-4 md:grid-cols-3" aria-label="Resumen de inventario">
     <StatCard
@@ -72,6 +63,7 @@
       valor={formatoNumero.format(data.presentacionesBajoStock)}
       descripcion="Presentaciones por debajo de su stock mínimo"
       icono={TriangleAlert}
+      tono={data.presentacionesBajoStock > 0 ? 'peligro' : 'neutro'}
     />
   </section>
 
@@ -80,17 +72,19 @@
       filas={data.filas}
       total={data.filas.length}
       etiquetaVacio="No se encontraron existencias."
+      columnasEsqueleto={5}
+      filasEsqueleto={6}
     >
       {#snippet barra()}
         <div class="w-full sm:w-64">
-          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar producto…" etiqueta="Buscar" />
+          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar producto…" etiqueta="Buscar producto" />
         </div>
         <select
           name="productoId"
           aria-label="Filtrar por producto"
           value={data.productoId ?? ''}
           onchange={enviarAlCambiar}
-          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo w-auto"
         >
           <option value="">Todos los productos</option>
           {#each data.productos as producto (producto.id)}
@@ -104,7 +98,7 @@
             value="1"
             checked={data.soloBajoStock}
             onchange={enviarAlCambiar}
-            class="size-4 rounded border-input accent-villamore-turquesa"
+            class="size-4 rounded border-input accent-primary"
           />
           Solo bajo mínimo
         </label>
@@ -119,13 +113,13 @@
       {/snippet}
 
       {#snippet fila(fila)}
-        <td class="font-medium">{formatearTextoVisible(fila.nombreProducto)}</td>
+        <td class="font-medium text-foreground">{formatearTextoVisible(fila.nombreProducto)}</td>
         <td class="text-muted-foreground">{formatearTextoVisible(fila.nombreTipoPresentacion)}</td>
-        <td class="text-muted-foreground">{fila.codigoBarras ?? '—'}</td>
+        <td class="font-mono text-xs text-muted-foreground">{fila.codigoBarras ?? '—'}</td>
         <td>
           <StockBadge disponible={fila.disponible} stockMinimo={fila.stockMinimo} />
         </td>
-        <td class="text-muted-foreground">{fila.totalLotes}</td>
+        <td class="text-muted-foreground tabular-nums">{fila.totalLotes}</td>
       {/snippet}
 
       {#snippet vacio()}

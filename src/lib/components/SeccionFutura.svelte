@@ -1,48 +1,56 @@
 <script lang="ts">
-  import Clock from 'lucide-svelte/icons/clock'
-  import Lock from 'lucide-svelte/icons/lock'
-  import { rolTieneAcceso } from '#lib/config/navegacion.js'
+  import ArrowLeft from 'lucide-svelte/icons/arrow-left';
+  import Clock from 'lucide-svelte/icons/clock';
+  import Lock from 'lucide-svelte/icons/lock';
+  import { rolTieneAcceso } from '#lib/config/navegacion.js';
+  import EtiquetaEstado from './EtiquetaEstado.svelte';
 
-  type Usuario = NonNullable<App.Locals['usuario']>
+  type Usuario = NonNullable<App.Locals['usuario']>;
 
   let {
     idSeccion,
     titulo,
     usuario,
   }: {
-    idSeccion: string
-    titulo: string
-    usuario: Usuario
-  } = $props()
+    idSeccion: string;
+    titulo: string;
+    usuario: Usuario;
+  } = $props();
 
-  let permitido = $derived(rolTieneAcceso(usuario.rol, idSeccion))
+  let permitido = $derived(rolTieneAcceso(usuario.rol, idSeccion));
 </script>
 
 {#if permitido}
-  <section class="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-card-foreground shadow-sm">
-    <span class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide text-villamore-turquesa">
-      <Clock size={14} strokeWidth={1.8} />
+  <section class="tarjeta mx-auto max-w-2xl p-8 sm:p-10">
+    <EtiquetaEstado tono="teal">
+      <Clock size={13} strokeWidth={1.9} />
       Próximamente
-    </span>
-    <h2 class="mt-5 text-2xl font-semibold text-foreground">{titulo}</h2>
-    <p class="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-      Esta sección está prevista para una próxima especificación. No hay acciones disponibles todavía.
+    </EtiquetaEstado>
+    <h2 class="mt-5 text-2xl font-semibold tracking-[-0.025em] text-foreground">{titulo}</h2>
+    <p class="mt-3 max-w-prose text-sm leading-6 text-muted-foreground">
+      Esta sección está prevista para una próxima especificación. No hay acciones disponibles
+      todavía.
     </p>
-    <a href="/" class="mt-6 inline-flex rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent">
+    <a href="/" class="boton boton-secundario mt-7">
+      <ArrowLeft size={16} strokeWidth={1.9} />
       Volver al inicio
     </a>
   </section>
 {:else}
-  <section class="mx-auto max-w-3xl rounded-2xl border bg-card p-8 text-card-foreground shadow-sm">
-    <span class="inline-flex items-center gap-2 rounded-full border border-destructive/30 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-destructive">
-      <Lock size={14} strokeWidth={1.8} />
+  <section class="tarjeta mx-auto max-w-2xl p-8 sm:p-10">
+    <EtiquetaEstado tono="peligro">
+      <Lock size={13} strokeWidth={1.9} />
       Acceso restringido
-    </span>
-    <h2 class="mt-5 text-2xl font-semibold text-foreground">No tienes permiso para ver {titulo}</h2>
-    <p class="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-      Tu rol actual es <strong class="text-foreground">{usuario.rol}</strong>. Consulta con un administrador si necesitas acceso.
+    </EtiquetaEstado>
+    <h2 class="mt-5 text-2xl font-semibold tracking-[-0.025em] text-foreground">
+      No tienes permiso para ver {titulo}
+    </h2>
+    <p class="mt-3 max-w-prose text-sm leading-6 text-muted-foreground">
+      Tu rol actual es <strong class="font-semibold text-foreground">{usuario.rol}</strong>. Consulta
+      con un administrador si necesitas acceso.
     </p>
-    <a href="/" class="mt-6 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90">
+    <a href="/" class="boton boton-primario mt-7">
+      <ArrowLeft size={16} strokeWidth={1.9} />
       Volver al inicio
     </a>
   </section>

@@ -48,7 +48,7 @@
 </script>
 
 <div class="recibo-imprimible mx-auto w-full max-w-[820px]">
-	<div class="recibo-sheet relative overflow-hidden rounded-2xl border bg-white p-6 text-slate-900 shadow-sm print:rounded-none print:border-0 print:p-0 print:shadow-none">
+	<div class="recibo-sheet relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-[var(--shadow-card)] print:rounded-none print:border-0 print:p-0 print:shadow-none">
 		{#if anulada}
 			<div class="marca-anulada pointer-events-none absolute inset-0 flex items-center justify-center">
 				<span>ANULADA</span>
@@ -76,7 +76,7 @@
 				<p class="text-xs uppercase tracking-wide text-slate-500">Recibo de venta</p>
 				<p class="text-2xl font-bold">#{venta.numero}</p>
 				<p class="text-sm text-slate-600">{fechaTexto(venta.fecha)}</p>
-				<p class="mt-2 inline-flex rounded-full border border-slate-300 px-2 py-0.5 text-xs font-medium {anulada ? 'bg-red-50 text-red-700 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">
+				<p class="mt-2 inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold {anulada ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}">
 					{etiquetaEstado(venta.estado)}
 				</p>
 			</div>

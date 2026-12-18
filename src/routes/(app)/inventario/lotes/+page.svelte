@@ -5,9 +5,9 @@
   import Plus from 'lucide-svelte/icons/plus'
   import Power from 'lucide-svelte/icons/power'
   import BadgeEstado from '#lib/components/BadgeEstado.svelte'
-  import Buscador from '#lib/components/Buscador.svelte'
   import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
+  import EtiquetaEstado from '#lib/components/EtiquetaEstado.svelte'
   import EntradaInventarioModal from '#lib/components/EntradaInventarioModal.svelte'
   import { mostrarToast } from '#lib/toast.svelte.js'
   import type { ErroresEntradaFormulario } from '#lib/validacion/inventario.js'
@@ -28,14 +28,25 @@
     return formatoFecha.format(new Date(fecha))
   }
 
-  const clasesEstado: Record<string, string> = {
-    DISPONIBLE:
-      'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-    RESERVADO: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
-    VENDIDO: 'border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300',
-    VENCIDO: 'border-destructive/40 bg-destructive/10 text-destructive',
-    DAÑADO: 'border-destructive/40 bg-destructive/10 text-destructive',
-    RETIRADO: 'border-muted bg-muted text-muted-foreground',
+  const tonosEstado: Record<string, 'exito' | 'aviso' | 'neutro' | 'peligro' | 'teal'> = {
+    DISPONIBLE: 'exito',
+    RESERVADO: 'aviso',
+    VENDIDO: 'teal',
+    VENCIDO: 'peligro',
+    DAÑADO: 'peligro',
+    RETIRADO: 'neutro',
+  }
+
+  function etiquetaEstado(estado: string): string {
+    const etiquetas: Record<string, string> = {
+      DISPONIBLE: 'Disponible',
+      RESERVADO: 'Reservado',
+      VENDIDO: 'Vendido',
+      VENCIDO: 'Vencido',
+      DAÑADO: 'Dañado',
+      RETIRADO: 'Retirado',
+    }
+    return etiquetas[estado] ?? estado
   }
 
   const erroresVacios: ErroresEntradaFormulario = { lote: {}, presentaciones: [] }
@@ -110,25 +121,21 @@
   }
 </script>
 
-<div class="space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+<div class="space-y-6">
+  <section class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h2 class="text-lg font-semibold text-foreground">Lotes de inventario</h2>
-      <p class="mt-1 text-sm text-muted-foreground">
+      <h2 class="titulo-pagina">Lotes de inventario</h2>
+      <p class="subtitulo-pagina mt-2">
         Lotes registrados y existencias asignadas por presentación.
       </p>
     </div>
     {#if data.puedeModificar}
-      <button
-        type="button"
-        onclick={() => (modalAbierto = true)}
-        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-      >
-        <Plus size={16} strokeWidth={1.8} />
+      <button type="button" onclick={() => (modalAbierto = true)} class="boton boton-primario">
+        <Plus size={16} strokeWidth={2} />
         Nueva entrada
       </button>
     {/if}
-  </div>
+  </section>
 
   <form method="GET">
     <DataTable
@@ -138,17 +145,18 @@
       totalPaginas={data.totalPaginas}
       etiquetaVacio="No se encontraron lotes."
       enlacePagina={enlacePagina}
+      columnasEsqueleto={7}
     >
       {#snippet barra()}
         <div class="w-full sm:w-64">
-          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar lote o producto…" etiqueta="Buscar" />
+          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar lote o producto…" etiqueta="Buscar lote o producto" />
         </div>
         <select
           name="productoId"
           aria-label="Filtrar por producto"
           value={data.productoId ?? ''}
           onchange={enviarAlCambiar}
-          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo w-auto"
         >
           <option value="">Todos los productos</option>
           {#each data.productos as producto (producto.id)}
@@ -160,11 +168,11 @@
           aria-label="Filtrar por estado"
           value={data.estado ?? ''}
           onchange={enviarAlCambiar}
-          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo w-auto"
         >
           <option value="">Todos los estados</option>
           {#each ['DISPONIBLE', 'RESERVADO', 'VENDIDO', 'VENCIDO', 'DAÑADO', 'RETIRADO'] as opcion (opcion)}
-            <option value={opcion}>{opcion}</option>
+            <option value={opcion}>{etiquetaEstado(opcion)}</option>
           {/each}
         </select>
         <select
@@ -172,7 +180,7 @@
           aria-label="Filtrar por activo"
           value={data.activo === null ? '' : data.activo ? '1' : '0'}
           onchange={enviarAlCambiar}
-          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo w-auto"
         >
           <option value="">Todos</option>
           <option value="1">Activos</option>
@@ -183,7 +191,7 @@
           aria-label="Próximos a vencer"
           value={data.vencenEnDias === null ? '' : String(data.vencenEnDias)}
           onchange={enviarAlCambiar}
-          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo w-auto"
         >
           <option value="">Cualquier vencimiento</option>
           <option value="7">Vencen en 7 días</option>
@@ -208,20 +216,26 @@
         <td class="font-medium">
           <a
             href={`/inventario/${lote.id}`}
-            class="text-primary underline-offset-2 transition hover:underline"
+            class="font-mono text-xs text-primary underline-offset-4 hover:underline"
           >
             {lote.numero}
           </a>
         </td>
-        <td class="text-muted-foreground">{lote.nombreProducto}</td>
-        <td class="whitespace-nowrap text-muted-foreground">{formatearFecha(lote.fechaRecepcion)}</td>
-        <td class="whitespace-nowrap text-muted-foreground">{formatearFecha(lote.fechaVencimiento)}</td>
-        <td class="text-muted-foreground">{formatoNumero.format(lote.cantidad)}</td>
-        <td class="text-muted-foreground">{formatoNumero.format(lote.cantidadDisponible)}</td>
+        <td class="text-muted-foreground">{formatearTextoVisible(lote.nombreProducto)}</td>
+        <td class="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+          {formatearFecha(lote.fechaRecepcion)}
+        </td>
+        <td class="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+          {formatearFecha(lote.fechaVencimiento)}
+        </td>
+        <td class="text-muted-foreground tabular-nums">{formatoNumero.format(lote.cantidad)}</td>
+        <td class="font-medium text-foreground tabular-nums">
+          {formatoNumero.format(lote.cantidadDisponible)}
+        </td>
         <td>
-          <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-medium {clasesEstado[lote.estado] ?? ''}">
-            {lote.estado}
-          </span>
+          <EtiquetaEstado tono={tonosEstado[lote.estado] ?? 'neutro'} punto>
+            {etiquetaEstado(lote.estado)}
+          </EtiquetaEstado>
         </td>
         <td><BadgeEstado activo={lote.activo} /></td>
         <td>
@@ -230,11 +244,9 @@
               <button
                 type="button"
                 onclick={() => alternar(lote)}
-                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition {lote.activo
-                  ? 'border-destructive/40 text-destructive hover:bg-destructive/10'
-                  : 'hover:bg-accent'}"
+                class="boton boton-sm {lote.activo ? 'boton-peligro-suave' : 'boton-secundario'}"
               >
-                <Power size={14} strokeWidth={1.8} />
+                <Power size={14} strokeWidth={1.9} />
                 {lote.activo ? 'Desactivar' : 'Activar'}
               </button>
             </div>

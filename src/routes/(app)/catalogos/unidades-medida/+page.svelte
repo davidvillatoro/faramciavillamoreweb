@@ -4,7 +4,6 @@
   import Plus from 'lucide-svelte/icons/plus'
   import Power from 'lucide-svelte/icons/power'
   import BadgeEstado from '#lib/components/BadgeEstado.svelte'
-  import Buscador from '#lib/components/Buscador.svelte'
   import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import CampoTexto from '#lib/components/CampoTexto.svelte'
   import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
@@ -150,20 +149,20 @@
   }
 </script>
 
-<div class="space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h2 class="text-lg font-semibold text-foreground">Unidades de medida</h2>
-      <p class="mt-1 text-sm text-muted-foreground">
+      <h2 class="titulo-pagina">Unidades de medida</h2>
+      <p class="subtitulo-pagina mt-2">
         Unidades, pesos y volúmenes usados en las presentaciones.
       </p>
     </div>
     <button
       type="button"
       onclick={abrirCrear}
-      class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 {data.puedeModificar ? '' : 'hidden'}"
+      class="boton boton-primario {data.puedeModificar ? '' : 'hidden'}"
     >
-      <Plus size={16} strokeWidth={1.8} />
+      <Plus size={16} strokeWidth={2} />
       Nueva unidad
     </button>
   </div>
@@ -180,7 +179,7 @@
       {#snippet barra()}
         <span class="whitespace-nowrap text-sm text-muted-foreground">{data.total} registros activos</span>
         <div class="w-full sm:w-80">
-          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar unidad..." etiqueta="Buscar" />
+          <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar unidad…" etiqueta="Buscar en el catálogo" />
         </div>
         <label class="flex items-center gap-2 text-sm text-muted-foreground">
           <input
@@ -189,7 +188,7 @@
             value="1"
             checked={data.mostrarInactivos}
             onchange={enviarAlCambiar}
-            class="size-4 rounded border-input accent-villamore-turquesa"
+            class="size-4 rounded border-input accent-primary"
           />
           Mostrar inactivos
         </label>
@@ -198,7 +197,7 @@
           aria-label="Ordenar por nombre"
           value={data.orden}
           onchange={enviarAlCambiar}
-          class="rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo w-auto"
         >
           <option value="asc">Nombre A–Z</option>
           <option value="desc">Nombre Z–A</option>
@@ -215,17 +214,17 @@
       {/snippet}
 
       {#snippet fila(unidad)}
-        <td class="font-medium">{formatearTextoVisible(unidad.nombre)}</td>
-        <td>{unidad.abreviatura}</td>
+        <td class="font-medium text-foreground">{formatearTextoVisible(unidad.nombre)}</td>
+        <td class="font-mono text-xs text-muted-foreground">{unidad.abreviatura}</td>
         <td>
           <span
-            class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold text-muted-foreground"
+            class="badge-base badge-neutro"
           >
             {ETIQUETAS_TIPO[unidad.tipo] ?? unidad.tipo}
           </span>
         </td>
         <td><BadgeEstado activo={unidad.activo} /></td>
-        <td class="whitespace-nowrap text-muted-foreground">
+        <td class="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           {formatearFecha(unidad.updatedAt)}
         </td>
         <td>
@@ -234,19 +233,17 @@
             <button
               type="button"
               onclick={() => abrirEditar(unidad)}
-              class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+              class="boton boton-secundario boton-sm"
             >
-              <Pencil size={14} strokeWidth={1.8} />
+              <Pencil size={14} strokeWidth={2} />
               Editar
             </button>
             <button
               type="button"
               onclick={() => abrirAlternar(unidad)}
-              class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition {unidad.activo
-                ? 'border-destructive/40 text-destructive hover:bg-destructive/10'
-                : 'hover:bg-accent'}"
+              class="boton boton-sm {unidad.activo ? 'boton-peligro-suave' : 'boton-secundario'}"
             >
-              <Power size={14} strokeWidth={1.8} />
+              <Power size={14} strokeWidth={2} />
               {unidad.activo ? 'Desactivar' : 'Activar'}
             </button>
           </div>
@@ -265,9 +262,9 @@
           <button
             type="button"
             onclick={abrirCrear}
-            class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 {data.puedeModificar ? '' : 'hidden'}"
+            class="boton boton-primario {data.puedeModificar ? '' : 'hidden'}"
           >
-            <Plus size={16} strokeWidth={1.8} />
+            <Plus size={16} strokeWidth={2} />
             Nueva unidad
           </button>
         </div>
@@ -292,10 +289,10 @@
     titulo="Nueva unidad de medida"
     descripcion="Completa los datos de la unidad de medida."
   >
-    <div class="space-y-4">
+    <div class="space-y-6">
       {#if errorGeneral && modalCrearAbierto}
         <p
-          class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          class="rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive"
           role="alert"
         >
           {errorGeneral}
@@ -321,8 +318,8 @@
         ayuda="Máximo 20 caracteres."
         error={erroresCrear?.abreviatura ?? ''}
       />
-      <div class="space-y-1.5">
-        <label class="text-sm font-medium" for="tipo-crear">
+      <div>
+        <label class="campo-etiqueta" for="tipo-crear">
           Tipo<span class="text-destructive" aria-hidden="true"> *</span>
         </label>
         <select
@@ -333,14 +330,14 @@
           aria-invalid={erroresCrear?.tipo ? true : undefined}
           aria-describedby={erroresCrear?.tipo ? 'tipo-crear-error' : undefined}
           onchange={(evento) => (tipoCrear = evento.currentTarget.value)}
-          class="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo {erroresCrear?.tipo ? 'campo-con-error' : ''}"
         >
           {#each OPCIONES_TIPO as opcion (opcion.valor)}
             <option value={opcion.valor}>{opcion.etiqueta} ({opcion.valor})</option>
           {/each}
         </select>
         {#if erroresCrear?.tipo}
-          <p id="tipo-crear-error" class="text-xs font-medium text-destructive" role="alert">
+          <p id="tipo-crear-error" class="campo-error" role="alert">
             {erroresCrear.tipo}
           </p>
         {/if}
@@ -352,14 +349,14 @@
         type="button"
         disabled={procesandoCrear}
         onclick={() => (modalCrearAbierto = false)}
-        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-secundario"
       >
         Cancelar
       </button>
       <button
         type="submit"
         disabled={procesandoCrear}
-        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-primario"
       >
         {procesandoCrear ? 'Guardando…' : 'Guardar'}
       </button>
@@ -384,10 +381,10 @@
     titulo="Editar unidad de medida"
     descripcion="Actualiza los datos de la unidad de medida."
   >
-    <div class="space-y-4">
+    <div class="space-y-6">
       {#if errorGeneral && modalEditarAbierto}
         <p
-          class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          class="rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive"
           role="alert"
         >
           {errorGeneral}
@@ -413,8 +410,8 @@
         ayuda="Máximo 20 caracteres."
         error={erroresEditar?.abreviatura ?? ''}
       />
-      <div class="space-y-1.5">
-        <label class="text-sm font-medium" for="tipo-editar">
+      <div>
+        <label class="campo-etiqueta" for="tipo-editar">
           Tipo<span class="text-destructive" aria-hidden="true"> *</span>
         </label>
         <select
@@ -425,14 +422,14 @@
           aria-invalid={erroresEditar?.tipo ? true : undefined}
           aria-describedby={erroresEditar?.tipo ? 'tipo-editar-error' : undefined}
           onchange={(evento) => (tipoEditar = evento.currentTarget.value)}
-          class="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+          class="campo {erroresEditar?.tipo ? 'campo-con-error' : ''}"
         >
           {#each OPCIONES_TIPO as opcion (opcion.valor)}
             <option value={opcion.valor}>{opcion.etiqueta} ({opcion.valor})</option>
           {/each}
         </select>
         {#if erroresEditar?.tipo}
-          <p id="tipo-editar-error" class="text-xs font-medium text-destructive" role="alert">
+          <p id="tipo-editar-error" class="campo-error" role="alert">
             {erroresEditar.tipo}
           </p>
         {/if}
@@ -444,14 +441,14 @@
         type="button"
         disabled={procesandoEditar}
         onclick={() => (modalEditarAbierto = false)}
-        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-secundario"
       >
         Cancelar
       </button>
       <button
         type="submit"
         disabled={procesandoEditar}
-        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        class="boton boton-primario"
       >
         {procesandoEditar ? 'Guardando…' : 'Guardar cambios'}
       </button>

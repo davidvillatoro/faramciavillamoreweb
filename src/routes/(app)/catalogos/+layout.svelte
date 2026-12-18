@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { page } from '$app/state'
-  import type { LayoutProps } from './$types'
+  import { page } from '$app/state';
+  import type { LayoutProps } from './$types';
 
-  let { children }: LayoutProps = $props()
+  let { children }: LayoutProps = $props();
 
-  let rutaActual = $derived(page.url.pathname)
+  let rutaActual = $derived(page.url.pathname);
 
   const secciones = [
     { titulo: 'Categorías', href: '/catalogos/categorias' },
@@ -12,32 +12,29 @@
     { titulo: 'Componentes', href: '/catalogos/componentes' },
     { titulo: 'Unidades de medida', href: '/catalogos/unidades-medida' },
     { titulo: 'Tipos de presentación', href: '/catalogos/tipos-presentacion' },
-  ]
+  ];
 </script>
 
 <div class="space-y-6">
   <section>
-    <p class="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
-      Catálogos
-    </p>
-    <h2 class="mt-1 text-xl font-semibold text-foreground">Catálogos base</h2>
-    <p class="mt-1 text-sm text-muted-foreground">
-      Administra las tablas auxiliares de la farmacia.
+    <h2 class="titulo-pagina">Catálogos base</h2>
+    <p class="subtitulo-pagina mt-2">
+      Administra las tablas auxiliares de la farmacia: categorías, laboratorios y presentaciones.
     </p>
   </section>
 
   <nav
-    class="-mx-1 inline-flex flex-wrap items-center gap-1 overflow-x-auto rounded-md border border-border bg-muted p-1"
+    class="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 shadow-[var(--shadow-card)]"
     aria-label="Secciones de catálogos"
   >
     {#each secciones as seccion (seccion.href)}
       <a
         href={seccion.href}
         aria-current={rutaActual === seccion.href ? 'page' : undefined}
-        class="shrink-0 rounded-md px-3.5 py-2 text-sm font-medium transition {rutaActual ===
+        class="shrink-0 rounded-lg px-3.5 py-2 text-sm font-medium transition-[background-color,color] duration-150 {rutaActual ===
         seccion.href
           ? 'bg-primary text-primary-foreground'
-          : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'}"
+          : 'text-muted-foreground hover:bg-muted hover:text-foreground'}"
       >
         {seccion.titulo}
       </a>

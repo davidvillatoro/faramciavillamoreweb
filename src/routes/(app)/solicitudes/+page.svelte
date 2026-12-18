@@ -112,36 +112,33 @@
   }
 </script>
 
-<div class="space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
+<div class="space-y-6">
+  <section class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h2 class="text-lg font-semibold text-foreground">Productos solicitados</h2>
-      <p class="mt-1 text-sm text-muted-foreground">
+      <h2 class="titulo-pagina">Productos solicitados</h2>
+      <p class="subtitulo-pagina mt-2">
         Registro de productos que los clientes pidieron y no están en el catálogo.
       </p>
     </div>
-    <button
-      type="button"
-      onclick={abrirRegistrar}
-      class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-    >
-      <Plus size={16} strokeWidth={1.8} />
+    <button type="button" onclick={abrirRegistrar} class="boton boton-primario">
+      <Plus size={16} strokeWidth={2} />
       Registrar solicitud
     </button>
-  </div>
+  </section>
 
-  <form method="GET" class="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
+  <form method="GET" class="tarjeta flex flex-wrap items-end gap-3 p-4">
     <div class="w-full sm:w-72">
-      <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar producto solicitado..." etiqueta="Buscar solicitud" />
+      <span class="campo-etiqueta">Buscar</span>
+      <BuscadorEnVivo nombre="q" valor={terminoBusqueda} placeholder="Buscar producto solicitado…" etiqueta="Buscar solicitud" />
     </div>
-    <label class="flex flex-col gap-1 text-sm text-muted-foreground">
-      <span>Estado</span>
+    <label class="block w-full sm:w-48">
+      <span class="campo-etiqueta">Estado</span>
       <select
         name="estado"
         aria-label="Filtrar por estado"
         value={data.estado}
         onchange={enviarAlCambiar}
-        class="rounded-lg border bg-background px-3 py-2 text-sm text-foreground outline-none ring-ring transition focus-visible:ring-2"
+        class="campo"
       >
         <option value="">Todos</option>
         <option value="PENDIENTE">Pendiente</option>
@@ -151,8 +148,10 @@
     </label>
   </form>
 
-  <div class="text-sm text-muted-foreground">
-    {data.solicitudes.length} solicitud{data.solicitudes.length === 1 ? '' : 'es'}
+  <div class="flex items-center justify-between gap-3">
+    <p class="text-sm text-muted-foreground">
+      {data.solicitudes.length} solicitud{data.solicitudes.length === 1 ? '' : 'es'}
+    </p>
   </div>
 
   <TablaSolicitudes filas={data.solicitudes}>
@@ -165,7 +164,7 @@
             aria-label={`Cambiar estado de ${solicitud.nombre}`}
             value={solicitud.estado}
             onchange={enviarAlCambiar}
-            class="rounded-lg border bg-background px-2 py-1.5 text-xs outline-none ring-ring transition focus-visible:ring-2"
+            class="campo min-h-8 w-auto py-1 text-xs"
           >
             <option value="PENDIENTE">Pendiente</option>
             <option value="ATENDIDO">Atendido</option>
@@ -175,17 +174,17 @@
         <button
           type="button"
           onclick={() => abrirEditar(solicitud)}
-          class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+          class="boton boton-secundario boton-sm"
         >
-          <Pencil size={14} strokeWidth={1.8} />
+          <Pencil size={14} strokeWidth={1.9} />
           Editar
         </button>
         <button
           type="button"
           onclick={() => abrirEliminar(solicitud)}
-          class="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
+          class="boton boton-peligro-suave boton-sm"
         >
-          <Trash2 size={14} strokeWidth={1.8} />
+          <Trash2 size={14} strokeWidth={1.9} />
           Eliminar
         </button>
       {/if}
@@ -211,7 +210,7 @@
   >
     <div class="space-y-4">
       {#if errorGeneral && modalRegistrarAbierto}
-        <p class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
+        <p class="rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive" role="alert">
           {errorGeneral}
         </p>
       {/if}
@@ -228,11 +227,11 @@
     </div>
 
     {#snippet pie()}
-      <button type="button" disabled={procesandoRegistrar} onclick={() => (modalRegistrarAbierto = false)} class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60">
+      <button type="button" disabled={procesandoRegistrar} onclick={() => (modalRegistrarAbierto = false)} class="boton boton-secundario">
         Cancelar
       </button>
-      <button type="submit" disabled={procesandoRegistrar} class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
-        {procesandoRegistrar ? 'Guardando...' : 'Registrar'}
+      <button type="submit" disabled={procesandoRegistrar} class="boton boton-primario">
+        {procesandoRegistrar ? 'Guardando…' : 'Registrar'}
       </button>
     {/snippet}
   </FormularioModal>
@@ -257,7 +256,7 @@
   >
     <div class="space-y-4">
       {#if errorGeneral && modalEditarAbierto}
-        <p class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
+        <p class="rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive" role="alert">
           {errorGeneral}
         </p>
       {/if}
@@ -274,11 +273,11 @@
     </div>
 
     {#snippet pie()}
-      <button type="button" disabled={procesandoEditar} onclick={() => (modalEditarAbierto = false)} class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60">
+      <button type="button" disabled={procesandoEditar} onclick={() => (modalEditarAbierto = false)} class="boton boton-secundario">
         Cancelar
       </button>
-      <button type="submit" disabled={procesandoEditar} class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
-        {procesandoEditar ? 'Guardando...' : 'Guardar cambios'}
+      <button type="submit" disabled={procesandoEditar} class="boton boton-primario">
+        {procesandoEditar ? 'Guardando…' : 'Guardar cambios'}
       </button>
     {/snippet}
   </FormularioModal>

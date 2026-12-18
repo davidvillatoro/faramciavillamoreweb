@@ -1,34 +1,43 @@
 <script lang="ts">
-  import type { ComponentType } from 'svelte'
+  import type { ComponentType } from 'svelte';
 
   let {
     titulo,
     valor,
     descripcion = '',
     icono,
+    tono = 'teal',
   }: {
-    titulo: string
-    valor: string
-    descripcion?: string
-    icono: ComponentType
-  } = $props()
+    titulo: string;
+    valor: string;
+    descripcion?: string;
+    icono: ComponentType;
+    tono?: 'teal' | 'neutro' | 'aviso' | 'peligro';
+  } = $props();
 
-  let Icono = $derived(icono)
+  let Icono = $derived(icono);
+
+  const estilosIcono = {
+    teal: 'bg-accent text-accent-foreground',
+    neutro: 'bg-secondary text-muted-foreground',
+    aviso: 'bg-warning-soft text-warning-foreground',
+    peligro: 'bg-destructive-soft text-destructive',
+  } as const;
 </script>
 
-<article
-  class="rounded-xl border bg-card p-5 text-card-foreground shadow-sm transition hover:border-primary/30 hover:shadow-md motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
->
+<article class="tarjeta tarjeta-interactiva p-5">
   <div class="flex items-start justify-between gap-4">
-    <div>
-      <p class="text-sm font-medium text-muted-foreground">{titulo}</p>
-      <p class="mt-2 text-3xl font-semibold tracking-tight text-foreground">{valor}</p>
+    <div class="min-w-0">
+      <p class="text-[0.8125rem] font-medium text-muted-foreground">{titulo}</p>
+      <p class="mt-2 text-[1.75rem] leading-none font-semibold tracking-[-0.03em] text-foreground tabular-nums">
+        {valor}
+      </p>
       {#if descripcion}
-        <p class="mt-1 text-xs text-muted-foreground">{descripcion}</p>
+        <p class="mt-2.5 text-xs leading-4 text-muted-foreground">{descripcion}</p>
       {/if}
     </div>
-    <span class="rounded-lg border bg-accent p-2.5 text-accent-foreground">
-      <Icono size={20} strokeWidth={1.8} />
+    <span class="flex size-10 shrink-0 items-center justify-center rounded-xl {estilosIcono[tono]}">
+      <Icono size={19} strokeWidth={1.8} />
     </span>
   </div>
 </article>

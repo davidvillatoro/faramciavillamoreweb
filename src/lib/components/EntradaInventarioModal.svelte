@@ -55,8 +55,7 @@
     filas = [filaVacia()]
   })
 
-  const clasesCampo =
-    'w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2'
+  const clasesCampo = 'campo'
 </script>
 
 <FormularioModal
@@ -67,7 +66,7 @@
   <div class="space-y-5">
     {#if error || Object.keys(errores.lote).length > 0 || errores.presentaciones.length > 0}
       <div
-        class="space-y-1 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        class="space-y-1 rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive"
         role="alert"
       >
         {#if error}
@@ -86,14 +85,14 @@
 
     <section class="space-y-3">
       <div class="flex items-center justify-between gap-3">
-        <h3 class="text-sm font-semibold">Presentaciones</h3>
+        <h3 class="seccion-titulo">Presentaciones</h3>
         <button
           type="button"
           disabled={productoId === '' || filas.length >= 20}
           onclick={() => (filas = [...filas, filaVacia()])}
-          class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+          class="boton boton-secundario boton-sm"
         >
-          <Plus size={14} strokeWidth={1.8} />
+          <Plus size={14} strokeWidth={1.9} />
           Agregar
         </button>
       </div>
@@ -101,17 +100,18 @@
       <input type="hidden" name="cantidadPresentaciones" value={filas.length} />
 
       {#each filas as fila, indice (indice)}
-        <div class="space-y-3 rounded-lg border p-3">
+        <div class="space-y-3 rounded-xl border border-border bg-muted/30 p-3.5">
           <div class="flex items-center justify-between gap-3">
-            <span class="text-xs font-medium text-muted-foreground">
+            <span class="text-xs font-semibold text-muted-foreground">
               Presentación {indice + 1}
             </span>
             {#if filas.length > 1}
               <button
                 type="button"
                 aria-label={`Quitar presentación ${indice + 1}`}
+                title="Quitar presentación"
                 onclick={() => (filas = filas.filter((_, i) => i !== indice))}
-                class="rounded-lg p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                class="boton boton-fantasma boton-icono boton-sm hover:bg-destructive-soft hover:text-destructive"
               >
                 <Trash2 size={14} strokeWidth={1.8} />
               </button>
@@ -123,6 +123,7 @@
             bind:value={fila.presentacionId}
             required
             class={clasesCampo}
+            aria-label={`Presentación ${indice + 1}`}
           >
             <option value="">Selecciona una presentación</option>
             {#each opcionesPresentaciones as opcion (opcion.id)}
@@ -131,8 +132,8 @@
           </select>
 
           <div class="grid gap-3 sm:grid-cols-2">
-            <label class="space-y-1.5 text-sm">
-              <span class="font-medium">Cantidad</span>
+            <label class="block">
+              <span class="campo-etiqueta">Cantidad</span>
               <input
                 type="number"
                 min="0"
@@ -140,45 +141,45 @@
                 name={`cantidad-${indice}`}
                 bind:value={fila.cantidad}
                 required
-                class={clasesCampo}
+                class="campo tabular-nums"
               />
             </label>
-            <label class="space-y-1.5 text-sm">
-              <span class="font-medium">Stock mínimo</span>
+            <label class="block">
+              <span class="campo-etiqueta">Stock mínimo</span>
               <input
                 type="number"
                 min="0"
                 step="1"
                 name={`stockMinimo-${indice}`}
                 bind:value={fila.stockMinimo}
-                class={clasesCampo}
+                class="campo tabular-nums"
               />
             </label>
-            <label class="space-y-1.5 text-sm">
-              <span class="font-medium">Costo</span>
+            <label class="block">
+              <span class="campo-etiqueta">Costo</span>
               <input
                 type="number"
                 min="0"
                 step="0.01"
                 name={`precioCosto-${indice}`}
                 bind:value={fila.precioCosto}
-                class={clasesCampo}
+                class="campo tabular-nums"
                 placeholder="Opcional"
               />
             </label>
-            <label class="space-y-1.5 text-sm">
-              <span class="font-medium">Orden FEFO</span>
+            <label class="block">
+              <span class="campo-etiqueta">Orden FEFO</span>
               <input
                 type="number"
                 min="0"
                 step="1"
                 name={`ordenFefo-${indice}`}
                 bind:value={fila.ordenFefo}
-                class={clasesCampo}
+                class="campo tabular-nums"
               />
             </label>
-            <label class="space-y-1.5 text-sm sm:col-span-2">
-              <span class="font-medium">Ubicación</span>
+            <label class="block sm:col-span-2">
+              <span class="campo-etiqueta">Ubicación</span>
               <input
                 type="text"
                 name={`ubicacion-${indice}`}
@@ -198,15 +199,11 @@
       type="button"
       disabled={procesando}
       onclick={() => (abrir = false)}
-      class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+      class="boton boton-secundario"
     >
       Cancelar
     </button>
-    <button
-      type="submit"
-      disabled={procesando}
-      class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-    >
+    <button type="submit" disabled={procesando} class="boton boton-primario">
       {procesando ? 'Guardando…' : 'Guardar entrada'}
     </button>
   {/snippet}

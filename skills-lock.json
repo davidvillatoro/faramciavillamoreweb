@@ -1,17 +1,59 @@
 {
-  "version": 1,
   "skills": {
+    "animate": {
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "computedHash": "5aaabe90aed10d2d3b0863e55aa97771454848e14ec9b6963923332facb06f5f",
+      "skillPath": "skills/animate/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "animation-performance": {
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "computedHash": "c22e5445bae87fb9ff6d22541552dcb40b4e36bc819689da7c1af9adfbc36a7a",
+      "skillPath": "skills/animation-performance/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "emil-design-eng": {
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "computedHash": "04a0079d8c7ffa2223872da7ec4422608ceefa5e07b714355ed9b7000c028b3d",
+      "skillPath": "skills/emil-design-eng/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "e27f603ee6259fd7a7bc1429b9006a1bb3f16bca",
+      "computedHash": "b8aa2b17eacffd2d44122e1fe104c456d1998e3a8272a8ad33329980e9b2113a",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
+    "improve-animations": {
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "computedHash": "3a6263db7692f53f1718bc95e68cedbcd11dabf0f74aca07da1031d5ea204a93",
+      "skillPath": "skills/improve-animations/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
     "spec": {
-      "source": "klerith/fernando-skills",
-      "sourceType": "github",
+      "computedHash": "3b0ca8e8732f4218bddbd200ecdee00a040649a195b2528727d43334a019e48c",
       "skillPath": "skills/engineering/spec/SKILL.md",
-      "computedHash": "7cfb0e0aeb6b47dfdbaabef5fa0f6dfaba1c50c8cd9dd0ea0c8a94ac71e08e05"
+      "source": "klerith/fernando-skills",
+      "sourceType": "github"
     },
     "spec-impl": {
-      "source": "klerith/fernando-skills",
-      "sourceType": "github",
+      "computedHash": "12f1ee6fa48eea84f39cd1b3f9f567205505fd56eb0dac2565c5c48bf041f255",
       "skillPath": "skills/engineering/spec-impl/SKILL.md",
-      "computedHash": "c827bceba501353811b054b1a41bb3dce1ff517d903ebe3626a708fefab95a93"
+      "source": "klerith/fernando-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

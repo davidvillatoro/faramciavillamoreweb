@@ -73,47 +73,53 @@
   }
 </script>
 
-<div class="space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
-    <div>
-      <a
-        href="/inventario/lotes"
-        class="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
-      >
-        <ArrowLeft size={15} strokeWidth={1.8} />
-        Volver a lotes
-      </a>
-      <h2 class="mt-2 text-lg font-semibold text-foreground">Lote {data.lote.numero}</h2>
-      <p class="mt-1 text-sm text-muted-foreground">
-        Existencias asignadas del lote y ajustes disponibles.
-      </p>
-    </div>
-  </div>
+<div class="space-y-6">
+  <section>
+    <a
+      href="/inventario/lotes"
+      class="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors duration-140 hover:text-foreground"
+    >
+      <ArrowLeft size={15} strokeWidth={1.9} />
+      Volver a lotes
+    </a>
+    <h2 class="titulo-pagina mt-3">Lote {data.lote.numero}</h2>
+    <p class="subtitulo-pagina mt-2">
+      Existencias asignadas del lote y ajustes disponibles.
+    </p>
+  </section>
 
   <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="rounded-xl border bg-card p-4">
-      <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Producto</p>
-      <p class="mt-2 text-sm font-semibold">{nombreProducto}</p>
+    <div class="tarjeta p-4">
+      <p class="text-xs font-medium text-muted-foreground">Producto</p>
+      <p class="mt-2 text-sm font-semibold text-foreground">{formatearTextoVisible(nombreProducto)}</p>
     </div>
-    <div class="rounded-xl border bg-card p-4">
-      <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Recepción</p>
-      <p class="mt-2 text-sm font-semibold">{formatearFecha(data.lote.fechaRecepcion)}</p>
+    <div class="tarjeta p-4">
+      <p class="text-xs font-medium text-muted-foreground">Recepción</p>
+      <p class="mt-2 text-sm font-semibold text-foreground tabular-nums">
+        {formatearFecha(data.lote.fechaRecepcion)}
+      </p>
     </div>
-    <div class="rounded-xl border bg-card p-4">
-      <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Vencimiento</p>
-      <p class="mt-2 text-sm font-semibold">{formatearFecha(data.lote.fechaVencimiento)}</p>
+    <div class="tarjeta p-4">
+      <p class="text-xs font-medium text-muted-foreground">Vencimiento</p>
+      <p class="mt-2 text-sm font-semibold text-foreground tabular-nums">
+        {formatearFecha(data.lote.fechaVencimiento)}
+      </p>
     </div>
-    <div class="rounded-xl border bg-card p-4">
-      <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Disponible</p>
-      <p class="mt-2 text-sm font-semibold">{data.lote.cantidadDisponible}</p>
-      <p class="mt-1 text-xs text-muted-foreground">de {data.lote.cantidad} unidades</p>
+    <div class="tarjeta p-4">
+      <p class="text-xs font-medium text-muted-foreground">Disponible</p>
+      <p class="mt-2 text-xl leading-none font-semibold tracking-[-0.02em] text-foreground tabular-nums">
+        {data.lote.cantidadDisponible}
+      </p>
+      <p class="mt-1.5 text-xs text-muted-foreground">de {data.lote.cantidad} unidades</p>
     </div>
   </section>
 
   <DataTable
     filas={data.inventarios}
     total={data.inventarios.length}
+    titulo="Existencias del lote"
     etiquetaVacio="Este lote no tiene inventario asignado."
+    columnasEsqueleto={6}
   >
     {#snippet encabezado()}
       <th>Presentación</th>
@@ -128,13 +134,13 @@
     {/snippet}
 
     {#snippet fila(fila)}
-      <td class="font-medium">{formatearTextoVisible(fila.nombreTipoPresentacion)}</td>
+      <td class="font-medium text-foreground">{formatearTextoVisible(fila.nombreTipoPresentacion)}</td>
       <td class="text-muted-foreground">{formatearTextoVisible(fila.nombreProducto)}</td>
-      <td class="text-muted-foreground">{fila.codigoBarras ?? '—'}</td>
-      <td class="font-semibold">{fila.cantidad}</td>
-      <td class="text-muted-foreground">{fila.stockMinimo}</td>
+      <td class="font-mono text-xs text-muted-foreground">{fila.codigoBarras ?? '—'}</td>
+      <td class="font-semibold text-foreground tabular-nums">{fila.cantidad}</td>
+      <td class="text-muted-foreground tabular-nums">{fila.stockMinimo}</td>
       <td class="text-muted-foreground">{fila.ubicacion ?? '—'}</td>
-      <td class="text-muted-foreground">{fila.ordenFefo}</td>
+      <td class="text-muted-foreground tabular-nums">{fila.ordenFefo}</td>
       <td><BadgeEstado activo={fila.activo} /></td>
       <td>
         {#if data.puedeModificar}
@@ -142,9 +148,9 @@
             <button
               type="button"
               onclick={() => abrirAjuste(fila)}
-              class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-accent"
+              class="boton boton-secundario boton-sm"
             >
-              <SlidersHorizontal size={14} strokeWidth={1.8} />
+              <SlidersHorizontal size={14} strokeWidth={1.9} />
               Ajustar
             </button>
           </div>

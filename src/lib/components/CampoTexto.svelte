@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { HTMLInputAttributes } from 'svelte/elements'
+  import type { HTMLInputAttributes } from 'svelte/elements';
 
-  type TipoCampo = 'text' | 'email' | 'tel' | 'search' | 'textarea'
+  type TipoCampo = 'text' | 'email' | 'tel' | 'search' | 'textarea';
 
   let {
     etiqueta,
@@ -17,33 +17,32 @@
     filas = 3,
     deshabilitado = false,
   }: {
-    etiqueta: string
-    nombre: string
-    valor?: string
-    tipo?: TipoCampo
-    placeholder?: string
-    requerido?: boolean
-    ayuda?: string
-    error?: string
-    maxlength?: number
-    autocomplete?: HTMLInputAttributes['autocomplete']
-    filas?: number
-    deshabilitado?: boolean
-  } = $props()
+    etiqueta: string;
+    nombre: string;
+    valor?: string;
+    tipo?: TipoCampo;
+    placeholder?: string;
+    requerido?: boolean;
+    ayuda?: string;
+    error?: string;
+    maxlength?: number;
+    autocomplete?: HTMLInputAttributes['autocomplete'];
+    filas?: number;
+    deshabilitado?: boolean;
+  } = $props();
 
-  let idCampo = $derived(nombre)
-  let idAyuda = $derived(`${nombre}-ayuda`)
-  let idError = $derived(`${nombre}-error`)
+  let idCampo = $derived(nombre);
+  let idAyuda = $derived(`${nombre}-ayuda`);
+  let idError = $derived(`${nombre}-error`);
   let descripcionIds = $derived(
     [ayuda ? idAyuda : '', error ? idError : ''].filter(Boolean).join(' ') || undefined,
-  )
+  );
 
-  const clasesCampo =
-    'w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60'
+  const clasesCampo = $derived(`campo ${error ? 'campo-con-error' : ''}`);
 </script>
 
-<div class="space-y-1.5">
-  <label class="text-sm font-medium" for={idCampo}>
+<div>
+  <label class="campo-etiqueta" for={idCampo}>
     {etiqueta}{#if requerido}<span class="text-destructive" aria-hidden="true"> *</span>{/if}
   </label>
 
@@ -79,10 +78,10 @@
   {/if}
 
   {#if ayuda && !error}
-    <p id={idAyuda} class="text-xs text-muted-foreground">{ayuda}</p>
+    <p id={idAyuda} class="campo-ayuda">{ayuda}</p>
   {/if}
 
   {#if error}
-    <p id={idError} class="text-xs font-medium text-destructive" role="alert">{error}</p>
+    <p id={idError} class="campo-error" role="alert">{error}</p>
   {/if}
 </div>

@@ -30,18 +30,18 @@
     value={valor}
     oninput={(evento) => (valor = evento.currentTarget.value)}
     {placeholder}
-    class="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none ring-ring transition focus-visible:ring-2"
+    class="campo"
   />
 
   {#if valor.trim() !== ''}
     {#if resultados.length === 0}
       <p class="text-sm text-muted-foreground">No se encontraron productos.</p>
     {:else}
-      <ul class="divide-y rounded-lg border">
-        {#each resultados as resultado (resultado.presentacionId ?? resultado.productoId)}
-          <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-            <div>
-              <p class="font-medium">{formatearTextoVisible(resultado.nombre)}</p>
+      <ul class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        {#each resultados as resultado, indice (indice)}
+          <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm transition-colors hover:bg-secondary/60">
+            <div class="min-w-0">
+              <p class="font-medium text-foreground">{formatearTextoVisible(resultado.nombre)}</p>
               <p class="text-xs text-muted-foreground">
                 {resultado.codigo ?? 'Sin código'}
                 {#if resultado.codigoBarras}
@@ -50,7 +50,7 @@
               </p>
             </div>
             {#if resultado.precioVenta !== null}
-              <span class="text-sm font-semibold">{resultado.precioVenta}</span>
+              <span class="text-sm font-semibold text-foreground tabular-nums">{resultado.precioVenta}</span>
             {/if}
           </li>
         {/each}

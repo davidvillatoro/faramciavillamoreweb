@@ -1,11 +1,14 @@
 ﻿<script lang="ts">
-  type Rol = 'ADMIN' | 'FARMACEUTICO' | 'CAJERO'
+  import Check from 'lucide-svelte/icons/check';
+  import Minus from 'lucide-svelte/icons/minus';
+
+  type Rol = 'ADMIN' | 'FARMACEUTICO' | 'CAJERO';
 
   type FilaPermiso = {
-    permiso: string
-    etiqueta: string
-    roles: Record<Rol, boolean>
-  }
+    permiso: string;
+    etiqueta: string;
+    roles: Record<Rol, boolean>;
+  };
 
   const filas: FilaPermiso[] = [
     { permiso: 'inicio.ver', etiqueta: 'Inicio: ver', roles: { ADMIN: true, FARMACEUTICO: true, CAJERO: true } },
@@ -31,43 +34,53 @@
     { permiso: 'configuracion.modificar', etiqueta: 'Configuración: modificar', roles: { ADMIN: true, FARMACEUTICO: false, CAJERO: false } },
     { permiso: 'fel.ver', etiqueta: 'FEL: ver', roles: { ADMIN: true, FARMACEUTICO: false, CAJERO: false } },
     { permiso: 'fel.modificar', etiqueta: 'FEL: modificar', roles: { ADMIN: true, FARMACEUTICO: false, CAJERO: false } },
-  ]
-
-  function marca(valor: boolean): string {
-    return valor ? 'Sí' : 'No'
-  }
-
-  function clase(valor: boolean): string {
-    return valor ? 'text-emerald-700 font-medium' : 'text-slate-400'
-  }
+  ];
 </script>
 
-<section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-  <div class="mb-3">
-    <h2 class="text-base font-semibold text-slate-900">Matriz de permisos por rol</h2>
-    <p class="text-sm text-slate-600">Vista informativa. El servidor aplica estas reglas aunque la UI oculte acciones.</p>
+<section class="tarjeta overflow-hidden">
+  <div class="border-b border-border px-5 py-4">
+    <h2 class="seccion-titulo">Matriz de permisos por rol</h2>
+    <p class="mt-1 text-sm text-muted-foreground">
+      Vista informativa. El servidor aplica estas reglas aunque la UI oculte acciones.
+    </p>
   </div>
 
   <div class="overflow-x-auto">
-    <table class="min-w-full divide-y divide-slate-200 text-sm">
-      <thead class="bg-slate-50 text-left text-slate-600">
+    <table class="w-full min-w-[560px] text-sm">
+      <thead class="tabla-cabecera">
         <tr>
-          <th class="px-3 py-2 font-semibold">Permiso</th>
-          <th class="px-3 py-2 font-semibold">ADMIN</th>
-          <th class="px-3 py-2 font-semibold">FARMACEUTICO</th>
-          <th class="px-3 py-2 font-semibold">CAJERO</th>
+          <th>Permiso</th>
+          <th class="text-center">ADMIN</th>
+          <th class="text-center">FARMACEUTICO</th>
+          <th class="text-center">CAJERO</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-100">
+      <tbody>
         {#each filas as fila (fila.permiso)}
-          <tr>
-            <td class="px-3 py-2 text-slate-800">
-              <div class="font-medium">{fila.etiqueta}</div>
-              <div class="text-xs text-slate-500">{fila.permiso}</div>
+          <tr class="fila-tabla border-b border-border last:border-b-0">
+            <td class="tabla-celda">
+              <div class="font-medium text-foreground">{fila.etiqueta}</div>
+              <div class="mt-0.5 font-mono text-xs text-muted-foreground">{fila.permiso}</div>
             </td>
-            <td class={`px-3 py-2 ${clase(fila.roles.ADMIN)}`}>{marca(fila.roles.ADMIN)}</td>
-            <td class={`px-3 py-2 ${clase(fila.roles.FARMACEUTICO)}`}>{marca(fila.roles.FARMACEUTICO)}</td>
-            <td class={`px-3 py-2 ${clase(fila.roles.CAJERO)}`}>{marca(fila.roles.CAJERO)}</td>
+            {#each ['ADMIN', 'FARMACEUTICO', 'CAJERO'] as const as rol (rol)}
+              <td class="tabla-celda text-center">
+                {#if fila.roles[rol]}
+                  <span
+                    class="badge-exito inline-flex size-6 items-center justify-center rounded-full p-0"
+                    aria-label="Permitido"
+                  >
+                    <Check size={14} strokeWidth={2.2} />
+                  </span>
+                {:else}
+                  <span
+                    class="inline-flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                    aria-label="No permitido"
+                  >
+                    <Minus size={14} strokeWidth={2} />
+                  </span>
+                {/if}
+              </td>
+            {/each}
           </tr>
         {/each}
       </tbody>

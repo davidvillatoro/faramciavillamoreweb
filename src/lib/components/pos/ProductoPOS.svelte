@@ -14,15 +14,15 @@
   } = $props()
 </script>
 
-<article class="rounded-2xl border bg-card p-4 text-card-foreground shadow-sm transition hover:border-ring/40 hover:shadow-md">
+<article class="tarjeta tarjeta-interactiva p-4">
   <div class="flex items-start justify-between gap-3">
     <div class="min-w-0">
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2.5">
         <span class="rounded-lg bg-accent p-2 text-accent-foreground" aria-hidden="true">
-          <Pill size={16} />
+          <Pill size={16} strokeWidth={1.8} />
         </span>
         <div class="min-w-0">
-          <h3 class="truncate font-semibold">{producto.nombre}</h3>
+          <h3 class="truncate font-semibold text-foreground">{producto.nombre}</h3>
           <p class="truncate text-xs text-muted-foreground">
             {producto.codigo ?? 'Sin código'}
             {#if producto.categoriaNombre}
@@ -38,33 +38,31 @@
 
     <div class="flex shrink-0 flex-wrap gap-1">
       {#if producto.esServicio}
-        <span class="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-1 text-[11px] font-medium text-secondary-foreground">
+        <span class="badge-base badge-neutro">
           <Stethoscope size={12} /> Servicio
         </span>
       {/if}
       {#if producto.requiereReceta}
-        <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+        <span class="badge-base badge-aviso">
           <ShieldAlert size={12} /> Receta
         </span>
       {/if}
       {#if producto.controlEspecial}
-        <span class="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-1 text-[11px] font-medium text-destructive">
-          Control
-        </span>
+        <span class="badge-base badge-peligro">Control</span>
       {/if}
     </div>
   </div>
 
   <div class="mt-4 space-y-2">
     {#if producto.presentaciones.length === 0}
-      <p class="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+      <p class="rounded-lg border border-dashed border-input px-3 py-2 text-sm text-muted-foreground">
         Sin presentaciones activas disponibles.
       </p>
     {:else}
       {#each producto.presentaciones as presentacion (presentacion.id)}
-        <div class="flex items-center justify-between gap-3 rounded-xl border bg-background/60 px-3 py-2">
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-border bg-secondary/40 px-3 py-2">
           <div class="min-w-0">
-            <p class="truncate text-sm font-medium">
+            <p class="truncate text-sm font-medium text-foreground">
               {presentacion.tipoPresentacion}
               <span class="text-muted-foreground">({presentacion.abreviaturaUnidadMedida})</span>
             </p>
@@ -73,10 +71,12 @@
             </p>
           </div>
           <div class="flex items-center gap-3">
-            <span class="text-sm font-semibold tabular-nums">Q {presentacion.precioVenta.toFixed(2)}</span>
+            <span class="text-sm font-semibold tabular-nums text-foreground">
+              Q {presentacion.precioVenta.toFixed(2)}
+            </span>
             <button
               type="button"
-              class="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              class="boton boton-primario boton-sm"
               onclick={() => alAgregar(producto, presentacion)}
               aria-label={`Agregar ${producto.nombre} ${presentacion.tipoPresentacion}`}
             >

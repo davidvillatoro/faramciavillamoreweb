@@ -69,16 +69,15 @@
   {#if nombresSeleccionados.length > 0}
     <div class="flex flex-wrap gap-1.5">
       {#each seleccionados as id (id)}
-        <span
-          class="inline-flex items-center gap-1 rounded-full border bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground"
-        >
+        <span class="badge-base badge-teal gap-1 py-1">
+
           {componentes.find((componente) => componente.id === id)?.nombre ?? id}
           {#if !deshabilitado}
             <button
               type="button"
               aria-label="Quitar componente"
               onclick={() => quitar(id)}
-              class="rounded-full p-0.5 transition hover:bg-background"
+              class="rounded-full p-0.5 transition-colors hover:bg-card/80"
             >
               <X size={11} strokeWidth={2} />
             </button>
@@ -100,11 +99,11 @@
       aria-label="Buscar componente"
       placeholder="Buscar componente…"
       bind:value={busqueda}
-      class="w-full rounded-lg border bg-background py-2 pl-9 pr-3 text-sm outline-none ring-ring transition focus-visible:ring-2"
+      class="campo pl-9"
     />
   </div>
 
-  <div class="max-h-56 space-y-1 overflow-y-auto rounded-lg border p-1.5">
+  <div class="max-h-56 space-y-0.5 overflow-y-auto rounded-xl border border-border bg-card p-1.5">
     {#if filtrados.length === 0}
       <p class="px-2 py-3 text-sm text-muted-foreground">No hay componentes que coincidan.</p>
     {:else}
@@ -116,9 +115,9 @@
           aria-pressed={seleccionado}
           disabled={inactivo || deshabilitado}
           onclick={() => alternar(componente.id)}
-          class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition {seleccionado
-            ? 'bg-primary/10 text-foreground'
-            : 'hover:bg-accent'} disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors {seleccionado
+            ? 'bg-accent text-foreground'
+            : 'text-foreground hover:bg-secondary'} disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span
             class="flex size-4 shrink-0 items-center justify-center rounded border {seleccionado

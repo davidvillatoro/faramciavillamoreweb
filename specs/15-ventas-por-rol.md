@@ -1,7 +1,7 @@
 # SPEC 15 — Privacidad de ventas por rol
 
 > **Estado:** Aprobado
-> **Depende de:** SPEC 06, SPEC 08
+    > **Depende de:** SPEC 06, SPEC 08
 > **Fecha:** 2026-12-16
 > **Objetivo:** Quitar al usuario no admin toda la información de ventas globales y dejarle ver únicamente sus propias ventas.
 
