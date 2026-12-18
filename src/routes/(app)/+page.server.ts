@@ -3,9 +3,11 @@ import { dev } from '$app/env'
 import type { Actions, PageServerLoad } from './$types'
 import { cerrarSesion, NOMBRE_COOKIE_SESION } from '#lib/server/auth.js'
 import { obtenerDashboard } from '#lib/server/dashboard.js'
+import { requerirSesion } from '#lib/server/permisos.js'
 
-export const load: PageServerLoad = async () => {
-  return await obtenerDashboard()
+export const load: PageServerLoad = async ({ locals }) => {
+  const usuario = requerirSesion(locals.usuario)
+  return await obtenerDashboard(usuario)
 }
 
 export const actions = {

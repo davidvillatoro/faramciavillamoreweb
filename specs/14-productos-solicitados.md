@@ -13,9 +13,8 @@ Hoy no queda registro de lo que los clientes piden y la farmacia no tiene. Sin e
 
 **Incluye:**
 
-- Tabla nueva `productos_solicitados` con contador por nombre.
+- Tabla nueva `productos_solicitados` con contador por nombre, independiente de `productos` y del resto de las tablas.
 - Página `/solicitudes`: listado con búsqueda en vivo, filtro por estado, orden por cantidad de clientes.
-- Pestaña "Solicitados" dentro de `/productos` con la misma tabla.
 - Alta de solicitud: si el nombre normalizado ya existe, suma 1 a `cantidadClientes`; si no, crea la fila con 1.
 - Solo ADMIN cambia estado, edita el nombre y elimina. Todos los roles registran y consultan.
 - Entrada "Solicitudes" en la navegación.
@@ -66,7 +65,6 @@ Reglas:
 - `src/lib/validacion/solicitud.ts` (nuevo).
 - `src/routes/(app)/solicitudes/+page.svelte` y `+page.server.ts`.
 - `src/lib/components/solicitudes/TablaSolicitudes.svelte` (nuevo).
-- `src/routes/(app)/productos/+page.svelte` y `+page.server.ts`: pestañas.
 - `src/lib/config/navegacion.ts`: entrada "Solicitudes".
 - `src/lib/server/permisos.ts` y `src/lib/components/PermisosMatrix.svelte`.
 - `sql/14-productos-solicitados.sql` (nuevo).
@@ -76,10 +74,9 @@ Reglas:
 1. Agregar el enum y la tabla en `src/schema.ts` y el SQL manual.
 2. Crear `solicitudes.ts` con registrar (upsert + 1) y listar.
 3. Crear `/solicitudes` con la tabla, búsqueda en vivo y filtro por estado.
-4. Crear la pestaña "Solicitados" en `/productos` reutilizando el componente.
-5. Agregar permisos y entrada de navegación.
-6. Agregar acciones de ADMIN: cambiar estado, editar nombre y eliminar.
-7. `npm run check`, `npm run build` y pruebas manuales por rol.
+4. Agregar permisos y entrada de navegación.
+5. Agregar acciones de ADMIN: cambiar estado, editar nombre y eliminar.
+6. `npm run check`, `npm run build` y pruebas manuales por rol.
 
 ## Criterios de aceptación
 
@@ -88,7 +85,8 @@ Reglas:
 - [ ] Registrar "Ibuprofeno 400 mg" y "ibuprofeno 400 mg" deja una sola fila.
 - [ ] CAJERO puede registrar y ver, pero recibe 403 al cambiar estado.
 - [ ] ADMIN puede cambiar estado, editar nombre y eliminar.
-- [ ] La pestaña "Solicitados" de `/productos` muestra los mismos datos que `/solicitudes`.
+- [ ] La tabla `productos_solicitados` es independiente y no altera `productos` ni otras tablas.
+- [ ] `/productos` no consulta `productos_solicitados` ni muestra la pestaña "Solicitados".
 - [ ] El listado ordena por `cantidadClientes` descendente.
 - [ ] `npm run check` pasa.
 - [ ] `npm run build` pasa.
@@ -97,7 +95,8 @@ Reglas:
 
 - **Sí:** contador por nombre normalizado. Es lo que se necesita para decidir qué comprar.
 - **Sí:** sin datos personales del cliente. Menos datos sensibles.
-- **Sí:** dos accesos (módulo y pestaña) sobre la misma tabla.
+- **Sí:** un solo acceso en `/solicitudes`. `/productos` queda solo para el catálogo y no depende de `productos_solicitados`.
+- **No:** pestaña "Solicitados" dentro de `/productos` (retirada tras revisión del 2026-12-18).
 - **No:** una fila por pedido; se descartó porque infla la tabla y obliga a agrupar después.
 - **No:** botón desde el POS.
 - **No:** conversión automática a producto.

@@ -8,12 +8,10 @@
   import Buscador from '#lib/components/Buscador.svelte'
   import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import BuscadorProductos from '#lib/components/BuscadorProductos.svelte'
-  import CampoTexto from '#lib/components/CampoTexto.svelte'
   import ConfirmarModal from '#lib/components/ConfirmarModal.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
   import FormularioModal from '#lib/components/FormularioModal.svelte'
   import ProductoCompletoForm from '#lib/components/ProductoCompletoForm.svelte'
-  import TablaSolicitudes from '#lib/components/solicitudes/TablaSolicitudes.svelte'
   import { mapearPresentacionesEstado } from '#lib/presentaciones-estado.js'
   import { mostrarToast } from '#lib/toast.svelte.js'
   import { formatearTextoVisible } from '#lib/texto.js'
@@ -58,19 +56,15 @@
 
   let terminoBusqueda = $state('')
   let terminoBusquedaPos = $state('')
-  let terminoBusquedaSolicitud = $state('')
   let modalCrearAbierto = $state(false)
   let modalEditarAbierto = $state(false)
   let modalConfirmarAbierto = $state(false)
-  let modalSolicitudAbierto = $state(false)
   let productoAlternar = $state<ProductoFila | null>(null)
   let idEditar = $state('')
   let edicionCargada = $state<EdicionCargada | null>(null)
-  let nombreSolicitud = $state('')
   let procesandoCrear = $state(false)
   let procesandoEditar = $state(false)
   let procesandoAlternar = $state(false)
-  let procesandoSolicitud = $state(false)
   let formularioAvisado: unknown = null
 
   let errorGeneral = $derived(form && 'error' in form ? form.error : undefined)
@@ -84,11 +78,6 @@
       ? form.erroresCompleto
       : undefined,
   )
-  let erroresSolicitud = $derived(
-    form && 'registrarSolicitudAbierto' in form && 'erroresSolicitud' in form
-      ? form.erroresSolicitud
-      : undefined,
-  )
 
   $effect(() => {
     terminoBusqueda = data.busqueda
@@ -96,10 +85,6 @@
 
   $effect(() => {
     terminoBusquedaPos = data.busquedaPos
-  })
-
-  $effect(() => {
-    terminoBusquedaSolicitud = data.busquedaSolicitud
   })
 
   $effect(() => {
@@ -111,13 +96,6 @@
   $effect(() => {
     if (form && 'actualizarCompletoAbierto' in form && form.actualizarCompletoAbierto) {
       modalEditarAbierto = true
-    }
-  })
-
-  $effect(() => {
-    if (form && 'registrarSolicitudAbierto' in form && form.registrarSolicitudAbierto) {
-      modalSolicitudAbierto = true
-      nombreSolicitud = form.nombreSolicitud ?? ''
     }
   })
 
@@ -142,10 +120,8 @@
       modalCrearAbierto = false
       modalEditarAbierto = false
       modalConfirmarAbierto = false
-      modalSolicitudAbierto = false
       productoAlternar = null
       edicionCargada = null
-      nombreSolicitud = ''
     }
   })
 
@@ -204,7 +180,7 @@
         Productos, presentaciones y componentes asociados.
       </p>
     </div>
-    {#if data.puedeModificar && data.pestana === 'productos'}
+    {#if data.puedeModificar}
       <button
         type="button"
         onclick={abrirCrear}
@@ -213,38 +189,9 @@
         <Plus size={16} strokeWidth={1.8} />
         Nuevo producto
       </button>
-    {:else if data.pestana === 'solicitados'}
-      <button
-        type="button"
-        onclick={() => (modalSolicitudAbierto = true)}
-        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-      >
-        <Plus size={16} strokeWidth={1.8} />
-        Registrar solicitud
-      </button>
     {/if}
   </div>
 
-  <div class="flex gap-2 border-b">
-    <a
-      href="?tab=productos"
-      class="border-b-2 px-3 py-2 text-sm font-medium transition {data.pestana === 'productos'
-        ? 'border-villamore-azul text-villamore-azul'
-        : 'border-transparent text-muted-foreground hover:text-foreground'}"
-    >
-      Catálogo
-    </a>
-    <a
-      href="?tab=solicitados"
-      class="border-b-2 px-3 py-2 text-sm font-medium transition {data.pestana === 'solicitados'
-        ? 'border-villamore-azul text-villamore-azul'
-        : 'border-transparent text-muted-foreground hover:text-foreground'}"
-    >
-      Solicitados
-    </a>
-  </div>
-
-  {#if data.pestana === 'productos'}
   <section class="rounded-xl border bg-card p-5">
     <h3 class="mb-2 text-sm font-semibold">Búsqueda rápida</h3>
     <form method="GET">
@@ -406,35 +353,6 @@
       {/snippet}
     </DataTable>
   </form>
-  {:else}
-  <form method="GET" class="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
-    <input type="hidden" name="tab" value="solicitados" />
-    <div class="w-full sm:w-72">
-      <BuscadorEnVivo nombre="qs" valor={terminoBusquedaSolicitud} placeholder="Buscar producto solicitado..." etiqueta="Buscar solicitud" />
-    </div>
-    <label class="flex flex-col gap-1 text-sm text-muted-foreground">
-      <span>Estado</span>
-      <select
-        name="estadoSolicitud"
-        aria-label="Filtrar por estado"
-        value={data.estadoSolicitud}
-        onchange={enviarAlCambiar}
-        class="rounded-lg border bg-background px-3 py-2 text-sm text-foreground outline-none ring-ring transition focus-visible:ring-2"
-      >
-        <option value="">Todos</option>
-        <option value="PENDIENTE">Pendiente</option>
-        <option value="ATENDIDO">Atendido</option>
-        <option value="DESCARTADO">Descartado</option>
-      </select>
-    </label>
-  </form>
-
-  <div class="text-sm text-muted-foreground">
-    {data.solicitudes.length} solicitud{data.solicitudes.length === 1 ? '' : 'es'}
-  </div>
-
-  <TablaSolicitudes filas={data.solicitudes} />
-  {/if}
 </div>
 
 <form
@@ -572,62 +490,4 @@
     confirmando={procesandoAlternar}
     tipoBotonConfirmar="submit"
   />
-</form>
-
-
-<form
-  method="POST"
-  action="?/registrarSolicitud"
-  use:enhance={() => {
-    procesandoSolicitud = true
-    return async ({ update }) => {
-      procesandoSolicitud = false
-      await update()
-    }
-  }}
->
-  <FormularioModal
-    bind:abrir={modalSolicitudAbierto}
-    titulo="Registrar producto solicitado"
-    descripcion="Si el producto ya fue solicitado antes, se sumará un cliente al contador."
-  >
-    <div class="space-y-4">
-      {#if errorGeneral && modalSolicitudAbierto}
-        <p
-          class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
-          {errorGeneral}
-        </p>
-      {/if}
-      <CampoTexto
-        etiqueta="Nombre del producto"
-        nombre="nombre"
-        bind:valor={nombreSolicitud}
-        requerido
-        maxlength={150}
-        placeholder="Ej. Ibuprofeno 400 mg"
-        ayuda="Entre 2 y 150 caracteres. Se guarda normalizado para evitar duplicados."
-        error={erroresSolicitud?.nombre ?? ''}
-      />
-    </div>
-
-    {#snippet pie()}
-      <button
-        type="button"
-        disabled={procesandoSolicitud}
-        onclick={() => (modalSolicitudAbierto = false)}
-        class="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        Cancelar
-      </button>
-      <button
-        type="submit"
-        disabled={procesandoSolicitud}
-        class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {procesandoSolicitud ? 'Guardando...' : 'Registrar'}
-      </button>
-    {/snippet}
-  </FormularioModal>
 </form>
