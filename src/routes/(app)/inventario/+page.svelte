@@ -13,6 +13,22 @@
   let { data }: PageProps = $props()
 
   const formatoNumero = new Intl.NumberFormat('es-PY', { maximumFractionDigits: 0 })
+  const formatoFechaHora = new Intl.DateTimeFormat('es-PY', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
+  function formatearFechaHora(fecha: Date | string): string {
+    return formatoFechaHora.format(new Date(fecha))
+  }
+
+  function textoCambio(cantidadAnterior: number, cantidadNueva: number): string {
+    const diferencia = cantidadNueva - cantidadAnterior
+    return diferencia > 0 ? `+${diferencia}` : `${diferencia}`
+  }
 
   let terminoBusqueda = $state('')
 
@@ -132,4 +148,48 @@
       {/snippet}
     </DataTable>
   </form>
+
+  <DataTable
+    filas={data.ajustes}
+    total={data.ajustes.length}
+    titulo="Historial de ajustes"
+    etiquetaVacio="No hay ajustes registrados."
+    columnasEsqueleto={8}
+  >
+    {#snippet encabezado()}
+      <th>Fecha y hora</th>
+      <th>Producto</th>
+      <th>Presentación</th>
+      <th>Lote</th>
+      <th>Tipo</th>
+      <th>Cambio</th>
+      <th>Antes → Después</th>
+      <th>Motivo</th>
+      <th>Usuario</th>
+    {/snippet}
+
+    {#snippet fila(ajuste)}
+      {@const esAumento = ajuste.cantidadNueva > ajuste.cantidadAnterior}
+      <td class="text-muted-foreground whitespace-nowrap">{formatearFechaHora(ajuste.createdAt)}</td>
+      <td class="font-medium text-foreground">{formatearTextoVisible(ajuste.nombreProducto)}</td>
+      <td class="text-muted-foreground">{formatearTextoVisible(ajuste.nombreTipoPresentacion)}</td>
+      <td>
+        <a
+          href="/inventario/{ajuste.loteId}"
+          class="font-medium text-foreground underline-offset-4 hover:underline"
+        >
+          {formatearTextoVisible(ajuste.numeroLote)}
+        </a>
+      </td>
+      <td class="font-medium text-foreground">{esAumento ? 'Aumento' : 'Merma'}</td>
+      <td class="font-semibold text-foreground tabular-nums">
+        {textoCambio(ajuste.cantidadAnterior, ajuste.cantidadNueva)}
+      </td>
+      <td class="text-muted-foreground tabular-nums">
+        {ajuste.cantidadAnterior} → {ajuste.cantidadNueva}
+      </td>
+      <td class="text-muted-foreground">{ajuste.motivo ?? '—'}</td>
+      <td class="text-muted-foreground">{formatearTextoVisible(ajuste.nombreUsuario)}</td>
+    {/snippet}
+  </DataTable>
 </div>

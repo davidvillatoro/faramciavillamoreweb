@@ -1,14 +1,18 @@
 import { error, fail } from '@sveltejs/kit'
 import {
   ajustarInventario,
+  listarAjustesPorLote,
   listarInventario,
 } from '#lib/server/inventario.js'
-import { obtenerLote } from '#lib/server/lotes.js'
+import { actualizarLote, obtenerLote } from '#lib/server/lotes.js'
 import {
   puedeModificar,
   requerirPuedeModificar,
 } from '#lib/server/permisos.js'
-import { validarAjusteInventario } from '#lib/validacion/inventario.js'
+import {
+  validarAjusteInventario,
+  validarEdicionLote,
+} from '#lib/validacion/inventario.js'
 import type { Actions, PageServerLoad } from './$types'
 
 const MENSAJE_ERROR_GENERICO = 'Ocurrió un error inesperado. Intenta de nuevo.'
@@ -24,21 +28,25 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     error(404, 'El lote no existe.')
   }
 
-  const inventario = await listarInventario({
-    loteId: params.id,
-    porPagina: 100,
-  })
+  const [inventario, ajustes] = await Promise.all([
+    listarInventario({
+      loteId: params.id,
+      porPagina: 100,
+    }),
+    listarAjustesPorLote(params.id),
+  ])
 
   return {
     lote,
     inventarios: inventario.filas,
+    ajustes,
     puedeModificar: puedeModificar(locals.usuario),
   }
 }
 
 export const actions = {
   ajustar: async ({ request, locals }) => {
-    requerirPuedeModificar(locals.usuario)
+    const usuario = requerirPuedeModificar(locals.usuario)
 
     const formData = await request.formData()
     const { datos, errores } = validarAjusteInventario(formData)
@@ -58,6 +66,7 @@ export const actions = {
         inventarioId: datos.inventarioId,
         delta,
         motivo: datos.motivo,
+        usuarioId: usuario.id,
       })
     } catch (fallo) {
       return fail(400, {
@@ -68,5 +77,36 @@ export const actions = {
     }
 
     return { exito: 'Ajuste aplicado correctamente.' }
+  },
+
+  actualizarLote: async ({ params, request, locals }) => {
+    requerirPuedeModificar(locals.usuario)
+
+    const formData = await request.formData()
+    const { datos, errores } = validarEdicionLote(formData)
+
+    if (
+      Object.keys(errores).length > 0 ||
+      !datos.fechaRecepcion ||
+      !datos.fechaVencimiento
+    ) {
+      return fail(400, { errores, edicionAbierta: true })
+    }
+
+    try {
+      await actualizarLote(params.id, {
+        fechaRecepcion: datos.fechaRecepcion,
+        fechaVencimiento: datos.fechaVencimiento,
+        estado: datos.estado,
+      })
+    } catch (fallo) {
+      return fail(400, {
+        errores: {},
+        error: mensajeDeError(fallo),
+        edicionAbierta: true,
+      })
+    }
+
+    return { exito: 'Lote actualizado correctamente.' }
   },
 } satisfies Actions

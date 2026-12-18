@@ -248,6 +248,23 @@ export const inventarios = pgTable("inventarios", {
   updatedAt: timestamp("updatedAt").notNull(),
 });
 
+export const ajustesInventario = pgTable("ajustes_inventario", {
+  id: text("id").primaryKey(),
+  inventarioId: text("inventarioId")
+    .notNull()
+    .references(() => inventarios.id, { onUpdate: "cascade", onDelete: "restrict" }),
+  loteId: text("loteId")
+    .notNull()
+    .references(() => lotes.id, { onUpdate: "cascade", onDelete: "restrict" }),
+  usuarioId: text("usuarioId")
+    .notNull()
+    .references(() => usuarios.id, { onUpdate: "cascade", onDelete: "restrict" }),
+  cantidadAnterior: integer("cantidadAnterior").notNull(),
+  cantidadNueva: integer("cantidadNueva").notNull(),
+  motivo: text("motivo"),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+});
+
 export const ventas = pgTable("ventas", {
   id: text("id").primaryKey(),
   numero: integer("numero").notNull().default(

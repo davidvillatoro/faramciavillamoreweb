@@ -26,6 +26,12 @@
   let cantidad = $state('')
   let motivo = $state('')
 
+  $effect(() => {
+    if (tipo === 'aumento') {
+      motivo = ''
+    }
+  })
+
   const cantidadNumero = $derived(Number(cantidad))
   const resultado = $derived(
     Number.isInteger(cantidadNumero) && cantidadNumero > 0
@@ -42,7 +48,7 @@
 <FormularioModal
   bind:abrir
   titulo="Ajustar inventario"
-  descripcion="Registra una corrección de existencias con su motivo."
+  descripcion="Registra una corrección de existencias. En mermas se solicita el motivo."
 >
   <div class="space-y-4">
     {#if error || Object.keys(errores).length > 0}
@@ -102,22 +108,24 @@
       {/if}
     </div>
 
-    <div>
-      <label class="campo-etiqueta" for="motivo">Motivo</label>
-      <textarea
-        id="motivo"
-        name="motivo"
-        rows="3"
-        bind:value={motivo}
-        required
-        class="campo {errores.motivo ? 'campo-con-error' : ''}"
-        placeholder="Ej. Merma por daño, conteo físico, corrección"
-        aria-invalid={errores.motivo ? true : undefined}
-      ></textarea>
-      {#if errores.motivo}
-        <p class="campo-error" role="alert">{errores.motivo}</p>
-      {/if}
-    </div>
+    {#if tipo === 'disminucion'}
+      <div>
+        <label class="campo-etiqueta" for="motivo">Motivo de la merma</label>
+        <textarea
+          id="motivo"
+          name="motivo"
+          rows="3"
+          bind:value={motivo}
+          required
+          class="campo {errores.motivo ? 'campo-con-error' : ''}"
+          placeholder="Ej. Merma por daño, conteo físico, corrección"
+          aria-invalid={errores.motivo ? true : undefined}
+        ></textarea>
+        {#if errores.motivo}
+          <p class="campo-error" role="alert">{errores.motivo}</p>
+        {/if}
+      </div>
+    {/if}
 
     <p class="rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 text-sm {resultadoNegativo ? 'font-medium text-destructive' : 'text-muted-foreground'}">
       Cantidad resultante: <strong class="font-semibold text-foreground tabular-nums">{resultado}</strong>

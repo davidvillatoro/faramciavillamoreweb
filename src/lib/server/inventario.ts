@@ -15,11 +15,13 @@ import {
   type SQL,
 } from 'drizzle-orm'
 import {
+  ajustesInventario,
   inventarios,
   lotes,
   presentacionesProducto,
   productos,
   tiposPresentacion,
+  usuarios,
 } from '../../schema.js'
 import { baseDatos } from './db.js'
 import {
@@ -49,6 +51,16 @@ export type DatosAjuste = {
   inventarioId: string
   delta: number
   motivo: string
+  usuarioId: string
+}
+
+export type AjusteInventario = InferSelectModel<typeof ajustesInventario>
+
+export type AjusteInventarioDetalle = AjusteInventario & {
+  nombreProducto: string
+  nombreTipoPresentacion: string
+  numeroLote: string
+  nombreUsuario: string
 }
 
 export type DatosPresentacionEntrada = {
@@ -165,8 +177,12 @@ function validarDatosAjuste(datos: DatosAjuste): void {
     throw new Error('El ajuste debe ser un entero distinto de cero.')
   }
 
-  if (typeof datos.motivo !== 'string' || datos.motivo.trim() === '') {
-    throw new Error('El motivo del ajuste es obligatorio.')
+  if (typeof datos.usuarioId !== 'string' || datos.usuarioId.trim() === '') {
+    throw new Error('El usuario que realiza el ajuste es obligatorio.')
+  }
+
+  if (datos.delta < 0 && (typeof datos.motivo !== 'string' || datos.motivo.trim() === '')) {
+    throw new Error('El motivo de la merma es obligatorio.')
   }
 }
 
@@ -646,10 +662,93 @@ export async function ajustarInventario(
       })
       .where(eq(lotes.id, lote.id))
 
+    await tx.insert(ajustesInventario).values({
+      id: randomUUID(),
+      inventarioId: inventario.id,
+      loteId: lote.id,
+      usuarioId: datos.usuarioId,
+      cantidadAnterior: inventario.cantidad,
+      cantidadNueva: nuevaCantidad,
+      motivo: datos.delta < 0 ? datos.motivo.trim() : null,
+      createdAt: new Date(),
+    })
+
     await sincronizarCantidadesLote(tx, lote.id)
 
     return fila
   })
+}
+
+export async function listarAjustesPorLote(
+  loteId: string,
+): Promise<AjusteInventarioDetalle[]> {
+  const filas = await baseDatos
+    .select({
+      ajuste: ajustesInventario,
+      nombreProducto: productos.nombre,
+      nombreTipoPresentacion: tiposPresentacion.nombre,
+      numeroLote: lotes.numero,
+      nombreUsuario: usuarios.nombre,
+    })
+    .from(ajustesInventario)
+    .innerJoin(inventarios, eq(inventarios.id, ajustesInventario.inventarioId))
+    .innerJoin(
+      presentacionesProducto,
+      eq(presentacionesProducto.id, inventarios.presentacionId),
+    )
+    .innerJoin(productos, eq(productos.id, presentacionesProducto.productoId))
+    .innerJoin(
+      tiposPresentacion,
+      eq(tiposPresentacion.id, presentacionesProducto.tipoPresentacionId),
+    )
+    .innerJoin(lotes, eq(lotes.id, ajustesInventario.loteId))
+    .innerJoin(usuarios, eq(usuarios.id, ajustesInventario.usuarioId))
+    .where(eq(ajustesInventario.loteId, loteId))
+    .orderBy(desc(ajustesInventario.createdAt))
+
+  return filas.map((fila) => ({
+    ...fila.ajuste,
+    nombreProducto: fila.nombreProducto,
+    nombreTipoPresentacion: fila.nombreTipoPresentacion,
+    numeroLote: fila.numeroLote,
+    nombreUsuario: fila.nombreUsuario,
+  }))
+}
+
+export async function listarAjustesInventario(
+  limite = 100,
+): Promise<AjusteInventarioDetalle[]> {
+  const filas = await baseDatos
+    .select({
+      ajuste: ajustesInventario,
+      nombreProducto: productos.nombre,
+      nombreTipoPresentacion: tiposPresentacion.nombre,
+      numeroLote: lotes.numero,
+      nombreUsuario: usuarios.nombre,
+    })
+    .from(ajustesInventario)
+    .innerJoin(inventarios, eq(inventarios.id, ajustesInventario.inventarioId))
+    .innerJoin(
+      presentacionesProducto,
+      eq(presentacionesProducto.id, inventarios.presentacionId),
+    )
+    .innerJoin(productos, eq(productos.id, presentacionesProducto.productoId))
+    .innerJoin(
+      tiposPresentacion,
+      eq(tiposPresentacion.id, presentacionesProducto.tipoPresentacionId),
+    )
+    .innerJoin(lotes, eq(lotes.id, ajustesInventario.loteId))
+    .innerJoin(usuarios, eq(usuarios.id, ajustesInventario.usuarioId))
+    .orderBy(desc(ajustesInventario.createdAt))
+    .limit(limite)
+
+  return filas.map((fila) => ({
+    ...fila.ajuste,
+    nombreProducto: fila.nombreProducto,
+    nombreTipoPresentacion: fila.nombreTipoPresentacion,
+    numeroLote: fila.numeroLote,
+    nombreUsuario: fila.nombreUsuario,
+  }))
 }
 
 export async function alternarActivoInventario(

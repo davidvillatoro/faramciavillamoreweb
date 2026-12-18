@@ -12,7 +12,8 @@
 - Gestión de lotes (`lotes`): número, producto, fecha de recepción, fecha de vencimiento, cantidad original, `cantidadDisponible`, `precioCostoUnitario`, `estado`, `activo`.
 - Gestión de inventario (`inventarios`): registros por `presentacionId` + `loteId`, `cantidad`, `stockMinimo`, `precioCosto`, `ubicacion`, `ordenFefo`, `activo`.
 - Creación de entrada de inventario: crear lote + inventario para una o varias presentaciones del producto.
-- Ajustes de inventario en una presentación + lote: aumento o disminución con motivo, que actualizan `inventarios.cantidad`, `lotes.cantidadDisponible` y `cantidadDisponible` coherente.
+- Ajustes de inventario en una presentación + lote: aumento o disminución. El motivo se pide solo en disminuciones (mermas). Cada ajuste se registra en `ajustes_inventario` (usuario, cantidades antes/después, motivo, fecha) y actualiza `inventarios.cantidad` y `lotes.cantidadDisponible` de forma coherente en la misma transacción.
+- Historial de ajustes visible en el detalle del lote y en una vista global en `/inventario` (solo lectura).
 - Cálculo de stock disponible total por producto y por presentación, excluyendo lotes `VENCIDO`, `DAÑADO`, `RETIRADO`, `VENDIDO` y `activo=false`, y excluyendo `productos.esServicio`.
 - Orden FEFO: `fechaVencimiento ASC`, luego `fechaRecepcion ASC`, luego `createdAt ASC`; `ordenFefo` como desempate explícito si se necesita.
 - Función `obtenerLotesFEFO(productoId, presentacionId, cantidad)` que devuelve asignaciones por lote/inventario.
@@ -39,7 +40,7 @@
 
 ## Modelo de datos
 
-No se crean tablas; se reutilizan `lotes`, `inventarios`, `productos`, `presentaciones_producto`. Esta feature **no introduce cambios obligatorios de esquema**.
+Se reutilizan `lotes`, `inventarios`, `productos`, `presentaciones_producto` y se agrega la tabla de trazabilidad `ajustes_inventario` (script manual `sql/16-ajustes-inventario.sql`).
 
 ```ts
 // lotes
@@ -57,6 +58,13 @@ No se crean tablas; se reutilizan `lotes`, `inventarios`, `productos`, `presenta
   cantidad, stockMinimo, precioCosto?,
   ubicacion?, ordenFefo, activo,
   createdAt, updatedAt,
+}
+
+// ajustes_inventario
+{
+  id, inventarioId, loteId, usuarioId,
+  cantidadAnterior, cantidadNueva,
+  motivo?, createdAt,
 }
 ```
 
@@ -96,6 +104,8 @@ type AsignacionFEFO = {
 - `src/lib/server/inventario.ts`, `src/lib/server/lotes.ts`, `src/lib/server/fefo.ts`, `src/lib/server/alertas.ts`.
 - `src/lib/validacion/inventario.ts`.
 - `src/lib/components/LoteForm.svelte`, `InventarioTable.svelte`, `AlertaCard.svelte`, `StockBadge.svelte`, `AjusteInventarioModal.svelte`, `EntradaInventarioModal.svelte`.
+- `src/schema.ts` (tabla `ajustes_inventario`).
+- `sql/16-ajustes-inventario.sql` (creación manual de tabla e índices).
 - `src/lib/config/navegacion.ts` (activar entrada "Inventario" y "Alertas").
 
 ## Plan de implementación
@@ -104,11 +114,13 @@ type AsignacionFEFO = {
 2. Crear `src/lib/server/fefo.ts` con `obtenerLotesFEFO`, `consumirFEFO`, `reponerFEFO`; `consumirFEFO` actualiza `inventarios.cantidad`, `lotes.cantidadDisponible`, `estado`. Verificación: con dos lotes con distintas fechas, `obtenerLotesFEFO` elige primero el que vence antes.
 3. Implementar listado `(app)/inventario` con stock por producto/presentación, filtros y búsqueda; stock bajo `stockMinimo` marcado. Verificación: el conteo de stock coincide con suma de inventario disponible.
 4. Implementar `(app)/inventario/lotes` con listado y formulario `LoteForm`; `EntradaInventarioModal` crea lote + inventario. Verificación: crear lote con inventario aumenta stock.
-5. Implementar `AjusteInventarioModal` con aumento/disminución y motivo; mantener `inventarios.cantidad` y `lotes.cantidadDisponible` consistentes; rechazar disminución mayor a disponible. Verificación: ajuste negativo reduce stock sin negativos.
-6. Implementar `(app)/inventario/alertas` con stock bajo, vencen en 30 días, vencidos, dañados/retirados. Verificación: un lote con `fechaVencimiento` en 5 días aparece.
-7. Marcar `VENDIDO` cuando `cantidadDisponible = 0`; marcar vista `VENCIDO` cuando `fechaVencimiento < now()`. Verificación: un lote vencido no entra en `obtenerLotesFEFO`.
-8. Proteger mutaciones con `requerirPuedeModificar()`; lectura para todos los roles. Verificación: `CAJERO` no puede ajustar ni crear lotes.
-9. Activar navegación. Verificación: `npm run check` pasa.
+5. Implementar `AjusteInventarioModal` con aumento/disminución; pedir motivo solo en disminución (merma) y normalizarlo a vacío en aumentos. Registrar cada ajuste en `ajustes_inventario` dentro de la misma transacción que actualiza `inventarios.cantidad` y `lotes.cantidadDisponible`; rechazar disminución mayor a disponible. Verificación: ajuste negativo requiere motivo, reduce stock sin negativos y crea registro; ajuste positivo no pide motivo y también crea registro.
+6. Crear `sql/16-ajustes-inventario.sql` y reflejar la tabla en `src/schema.ts`; ejecutar el SQL manualmente en la base de datos. Verificación: la tabla e índices existen y el esquema Drizzle coincide.
+7. Mostrar el historial de ajustes en el detalle del lote (`/inventario/[id]`) y en una vista global bajo `/inventario`, con enlace al lote; visible para todos los roles, solo lectura. Verificación: tras un ajuste, el registro aparece en ambas vistas.
+8. Implementar `(app)/inventario/alertas` con stock bajo, vencen en 30 días, vencidos, dañados/retirados. Verificación: un lote con `fechaVencimiento` en 5 días aparece.
+9. Marcar `VENDIDO` cuando `cantidadDisponible = 0`; marcar vista `VENCIDO` cuando `fechaVencimiento < now()`. Verificación: un lote vencido no entra en `obtenerLotesFEFO`.
+10. Proteger mutaciones con `requerirPuedeModificar()`; lectura para todos los roles. Verificación: `CAJERO` no puede ajustar ni crear lotes.
+11. Activar navegación. Verificación: `npm run check` pasa.
 
 ## Criterios de aceptación
 
@@ -119,8 +131,10 @@ type AsignacionFEFO = {
 - [ ] FEFO excluye lotes vencidos, `VENDIDO`, `DAÑADO`, `RETIRADO`, `RESERVADO`, `activo=false`.
 - [ ] FEFO reparte cantidad entre lotes cuando uno no tiene suficiente, en orden de vencimiento.
 - [ ] `obtenerLotesFEFO` responde error o lista vacía cuando no hay existencias; no devuelve cantidades negativas.
-- [ ] Ajuste positivo aumenta `inventarios.cantidad` y `lotes.cantidadDisponible`.
-- [ ] Ajuste negativo disminuye sin pasar de cero; rechaza disminuir más de lo disponible.
+- [ ] Ajuste positivo aumenta `inventarios.cantidad` y `lotes.cantidadDisponible` y no exige motivo.
+- [ ] Ajuste negativo (merma) exige motivo, disminuye sin pasar de cero y rechaza disminuir más de lo disponible.
+- [ ] Cada ajuste (aumento o merma) se guarda en `ajustes_inventario` con usuario, cantidad anterior/nueva, motivo (nulo en aumentos) y fecha, en la misma transacción del ajuste.
+- [ ] El historial de ajustes se ve en el detalle del lote y en `/inventario` (vista global con enlace al lote), en solo lectura para todos los roles.
 - [ ] Productos `esServicio` no admiten lotes ni inventario.
 - [ ] Alerta de stock bajo se muestra cuando disponible total `< stockMinimo`.
 - [ ] Alerta de vencimiento se muestra cuando `fechaVencimiento` está dentro de 30 días.
@@ -132,7 +146,8 @@ type AsignacionFEFO = {
 
 - **Sí:** FEFO por `fechaVencimiento`, no FIFO por recepción.
 - **Sí:** modelo `inventarios` por presentación + lote, fiel al esquema existente.
-- **No:** tabla `movimientos_inventario`; se reutiliza este spec solo para estado actual. Un libro kardex puede ser otro spec si se requiere. (Los ajustes piden motivo pero no persisten historial completo; se anota en `notas` si existe o se registra en memoria/auditoría mínima.)
+- **Sí:** se persiste el historial de ajustes en `ajustes_inventario` (aumentos y mermas) con usuario, cantidades antes/después, motivo y fecha; el motivo es obligatorio solo en disminuciones y se guarda como nulo en aumentos.
+- **Sí:** el historial se muestra en el detalle del lote y en una vista global en `/inventario` (solo lectura).
 - **Sí:** `VENCIDO` es vista/estado; no se borra lote ni se fuerza `cantidadDisponible=0` automáticamente salvo acción `marcarVencidos`.
 - **No:** reservar stock (`RESERVADO`); queda fuera.
 - **Sí:** no se permite inventario para `esServicio`.

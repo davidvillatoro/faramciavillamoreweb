@@ -32,6 +32,12 @@ export type DatosLote = {
   activo?: boolean
 }
 
+export type DatosEdicionLote = {
+  fechaRecepcion: Date
+  fechaVencimiento: Date
+  estado: EstadoLote
+}
+
 export type LoteConProducto = Lote & {
   nombreProducto: string
   codigoProducto: string | null
@@ -284,25 +290,39 @@ export async function crearLote(datos: DatosLote): Promise<Lote> {
 
 export async function actualizarLote(
   id: string,
-  datos: DatosLote,
+  datos: DatosEdicionLote,
 ): Promise<Lote> {
-  const loteActual = await obtenerLote(id)
-  validarDatosLote(datos)
-  await verificarProductoParaLote(datos.productoId)
+  if (!ESTADOS_LOTE.includes(datos.estado)) {
+    throw new Error('El estado del lote no es válido.')
+  }
+
+  validarFecha(datos.fechaRecepcion, 'La fecha de recepción')
+  validarFecha(datos.fechaVencimiento, 'La fecha de vencimiento')
+
+  if (datos.fechaVencimiento <= datos.fechaRecepcion) {
+    throw new Error('La fecha de vencimiento debe ser posterior a la fecha de recepción.')
+  }
+
+  await obtenerLote(id)
+
+  const ahora = new Date()
+  let estado = datos.estado
+
+  if (datos.fechaVencimiento < ahora) {
+    if (estado === 'DISPONIBLE' || estado === 'RESERVADO') {
+      estado = 'VENCIDO'
+    }
+  } else if (estado === 'VENCIDO') {
+    estado = 'DISPONIBLE'
+  }
 
   const [fila] = await baseDatos
     .update(lotes)
     .set({
-      numero: datos.numero.trim(),
-      productoId: datos.productoId,
       fechaRecepcion: datos.fechaRecepcion,
       fechaVencimiento: datos.fechaVencimiento,
-      cantidad: datos.cantidad,
-      cantidadDisponible: datos.cantidadDisponible,
-      precioCostoUnitario: datos.precioCostoUnitario,
-      estado: datos.estado,
-      activo: datos.activo ?? loteActual.activo,
-      updatedAt: new Date(),
+      estado,
+      updatedAt: ahora,
     })
     .where(eq(lotes.id, id))
     .returning()

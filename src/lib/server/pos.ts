@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, ilike, inArray, lt, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, gt, gte, ilike, inArray, lt, ne, or, sql, type SQL } from 'drizzle-orm'
 import { condicionBusquedaFuzzy, condicionBusquedaFuzzyVariasColumnas, normalizarTerminoBusqueda } from './busqueda.js'
 import {
   categorias,
@@ -122,10 +122,15 @@ function agruparProductos(
   stockPorPresentacion: Map<string, number> = new Map(),
   componentesPorProducto: Map<string, string[]> = new Map(),
   stockVencidoPorPresentacion: Map<string, number> = new Map(),
+  presentacionesOcultas: Set<string> = new Set(),
 ): ProductoPOS[] {
   const productosPorId = new Map<string, ProductoPOS>()
 
   for (const fila of filas) {
+    if (fila.presentacionId && presentacionesOcultas.has(fila.presentacionId)) {
+      continue
+    }
+
     const existente = productosPorId.get(fila.productoId)
 
     if (!existente) {
@@ -186,11 +191,17 @@ async function obtenerComponentesPorProducto(idsProductos: string[]): Promise<Ma
 async function obtenerStockPorPresentacion(idsPresentaciones: string[]): Promise<{
   stockVendiblePorPresentacion: Map<string, number>
   stockVencidoPorPresentacion: Map<string, number>
+  presentacionesOcultas: Set<string>
 }> {
   const stockVendiblePorPresentacion = new Map<string, number>()
   const stockVencidoPorPresentacion = new Map<string, number>()
+  const presentacionesOcultas = new Set<string>()
   if (idsPresentaciones.length === 0) {
-    return { stockVendiblePorPresentacion, stockVencidoPorPresentacion }
+    return {
+      stockVendiblePorPresentacion,
+      stockVencidoPorPresentacion,
+      presentacionesOcultas,
+    }
   }
 
   const ahora = new Date()
@@ -232,6 +243,7 @@ async function obtenerStockPorPresentacion(idsPresentaciones: string[]): Promise
         inArray(inventarios.presentacionId, idsPresentaciones),
         eq(inventarios.activo, true),
         eq(lotes.activo, true),
+        ne(lotes.estado, 'RETIRADO'),
         gt(inventarios.cantidad, 0),
         gt(lotes.cantidadDisponible, 0),
         lt(lotes.fechaVencimiento, ahora),
@@ -243,7 +255,46 @@ async function obtenerStockPorPresentacion(idsPresentaciones: string[]): Promise
     stockVencidoPorPresentacion.set(fila.presentacionId, Number(fila.stock ?? 0))
   }
 
-  return { stockVendiblePorPresentacion, stockVencidoPorPresentacion }
+  const filasPorEstado = await baseDatos
+    .select({
+      presentacionId: inventarios.presentacionId,
+      estado: lotes.estado,
+    })
+    .from(inventarios)
+    .innerJoin(lotes, eq(lotes.id, inventarios.loteId))
+    .where(
+      and(
+        inArray(inventarios.presentacionId, idsPresentaciones),
+        eq(inventarios.activo, true),
+        eq(lotes.activo, true),
+        gt(inventarios.cantidad, 0),
+        gt(lotes.cantidadDisponible, 0),
+      ),
+    )
+    .groupBy(inventarios.presentacionId, lotes.estado)
+
+  const presentacionesConStockNoRetirado = new Set<string>()
+  const presentacionesConStockRetirado = new Set<string>()
+
+  for (const fila of filasPorEstado) {
+    if (fila.estado === 'RETIRADO') {
+      presentacionesConStockRetirado.add(fila.presentacionId)
+    } else {
+      presentacionesConStockNoRetirado.add(fila.presentacionId)
+    }
+  }
+
+  for (const presentacionId of presentacionesConStockRetirado) {
+    if (!presentacionesConStockNoRetirado.has(presentacionId)) {
+      presentacionesOcultas.add(presentacionId)
+    }
+  }
+
+  return {
+    stockVendiblePorPresentacion,
+    stockVencidoPorPresentacion,
+    presentacionesOcultas,
+  }
 }
 
 async function consultarProductosPOS(condicion: SQL | undefined, limite: number): Promise<ProductoPOS[]> {
@@ -292,8 +343,11 @@ async function consultarProductosPOS(condicion: SQL | undefined, limite: number)
 
   const idsPresentaciones = [...new Set(filas.map((fila) => fila.presentacionId).filter((id): id is string => !!id))]
   const idsProductos = [...new Set(filas.map((fila) => fila.productoId))]
-  const { stockVendiblePorPresentacion, stockVencidoPorPresentacion } =
-    await obtenerStockPorPresentacion(idsPresentaciones)
+  const {
+    stockVendiblePorPresentacion,
+    stockVencidoPorPresentacion,
+    presentacionesOcultas,
+  } = await obtenerStockPorPresentacion(idsPresentaciones)
 
   const componentesPorProducto = await obtenerComponentesPorProducto(idsProductos)
   return agruparProductos(
@@ -301,6 +355,7 @@ async function consultarProductosPOS(condicion: SQL | undefined, limite: number)
     stockVendiblePorPresentacion,
     componentesPorProducto,
     stockVencidoPorPresentacion,
+    presentacionesOcultas,
   )
 }
 
@@ -403,8 +458,11 @@ export async function obtenerPresentaciones(productoId: string): Promise<Present
 
   const idsPresentaciones = [...new Set(filas.map((fila) => fila.presentacionId).filter((id): id is string => !!id))]
   const idsProductos = [...new Set(filas.map((fila) => fila.productoId))]
-  const { stockVendiblePorPresentacion, stockVencidoPorPresentacion } =
-    await obtenerStockPorPresentacion(idsPresentaciones)
+  const {
+    stockVendiblePorPresentacion,
+    stockVencidoPorPresentacion,
+    presentacionesOcultas,
+  } = await obtenerStockPorPresentacion(idsPresentaciones)
 
   const componentesPorProducto = await obtenerComponentesPorProducto(idsProductos)
   return agruparProductos(
@@ -412,6 +470,7 @@ export async function obtenerPresentaciones(productoId: string): Promise<Present
     stockVendiblePorPresentacion,
     componentesPorProducto,
     stockVencidoPorPresentacion,
+    presentacionesOcultas,
   ).flatMap((producto) => producto.presentaciones)
 }
 

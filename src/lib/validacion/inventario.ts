@@ -45,7 +45,18 @@ export type ErroresEntradaFormulario = {
   presentaciones: string[]
 }
 
+export type DatosEdicionLoteFormulario = {
+  fechaRecepcion: Date | null
+  fechaVencimiento: Date | null
+  estado: EstadoLoteFormulario
+}
+
+export type ErroresEdicionLoteFormulario = Partial<
+  Record<keyof DatosEdicionLoteFormulario, string>
+>
+
 const MAXIMO_PRESENTACIONES = 20
+const PATRON_FECHA_CALENDARIO = /^(\d{4})-(\d{2})-(\d{2})$/
 
 function parsearNumero(
   texto: string,
@@ -284,6 +295,80 @@ export function validarEntradaInventario(formData: FormData): {
   }
 }
 
+function parsearFechaCalendario(
+  texto: string,
+  etiqueta: string,
+): { valor: Date | null; error?: string } {
+  const coincidencia = PATRON_FECHA_CALENDARIO.exec(texto.trim())
+
+  if (!coincidencia) {
+    return { valor: null, error: `${etiqueta} no es válida.` }
+  }
+
+  const anio = Number(coincidencia[1])
+  const mes = Number(coincidencia[2])
+  const dia = Number(coincidencia[3])
+  const valor = new Date(anio, mes - 1, dia)
+
+  if (
+    valor.getFullYear() !== anio ||
+    valor.getMonth() !== mes - 1 ||
+    valor.getDate() !== dia
+  ) {
+    return { valor: null, error: `${etiqueta} no es válida.` }
+  }
+
+  return { valor }
+}
+
+export function validarEdicionLote(formData: FormData): {
+  datos: DatosEdicionLoteFormulario
+  errores: ErroresEdicionLoteFormulario
+} {
+  const fechaRecepcionTexto = leerTexto(formData, 'fechaRecepcion')
+  const fechaVencimientoTexto = leerTexto(formData, 'fechaVencimiento')
+  const estadoTexto = leerTexto(formData, 'estado')
+
+  const fechaRecepcion =
+    fechaRecepcionTexto === ''
+      ? { valor: null, error: 'La fecha de recepción es obligatoria.' }
+      : parsearFechaCalendario(fechaRecepcionTexto, 'La fecha de recepción')
+  const fechaVencimiento =
+    fechaVencimientoTexto === ''
+      ? { valor: null, error: 'La fecha de vencimiento es obligatoria.' }
+      : parsearFechaCalendario(fechaVencimientoTexto, 'La fecha de vencimiento')
+
+  const datos: DatosEdicionLoteFormulario = {
+    fechaRecepcion: fechaRecepcion.valor,
+    fechaVencimiento: fechaVencimiento.valor,
+    estado: 'DISPONIBLE',
+  }
+  const errores: ErroresEdicionLoteFormulario = {}
+
+  if (fechaRecepcion.error) {
+    errores.fechaRecepcion = fechaRecepcion.error
+  }
+
+  if (fechaVencimiento.error) {
+    errores.fechaVencimiento = fechaVencimiento.error
+  } else if (
+    fechaVencimiento.valor &&
+    fechaRecepcion.valor &&
+    fechaVencimiento.valor <= fechaRecepcion.valor
+  ) {
+    errores.fechaVencimiento =
+      'La fecha de vencimiento debe ser posterior a la fecha de recepción.'
+  }
+
+  if (ESTADOS_LOTE_FORMULARIO.includes(estadoTexto as EstadoLoteFormulario)) {
+    datos.estado = estadoTexto as EstadoLoteFormulario
+  } else {
+    errores.estado = 'El estado del lote no es válido.'
+  }
+
+  return { datos, errores }
+}
+
 export type DatosAjusteFormulario = {
   inventarioId: string
   tipo: 'aumento' | 'disminucion'
@@ -337,8 +422,12 @@ export function validarAjusteInventario(formData: FormData): {
     }
   }
 
-  if (motivo === '') {
-    errores.motivo = 'El motivo es obligatorio.'
+  if (datos.tipo === 'disminucion' && motivo === '') {
+    errores.motivo = 'El motivo de la merma es obligatorio.'
+  }
+
+  if (datos.tipo === 'aumento') {
+    datos.motivo = ''
   }
 
   return { datos, errores }

@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, inArray, lt, lte } from 'drizzle-orm'
+import { and, asc, eq, gt, gte, inArray, lt, lte, ne } from 'drizzle-orm'
 import { lotes, productos } from '../../schema.js'
 import { calcularStockPorPresentacion } from './inventario.js'
 import { baseDatos } from './db.js'
@@ -104,6 +104,7 @@ export async function listarAlertas(): Promise<ResumenAlertas> {
       .where(
         and(
           eq(lotes.activo, true),
+          ne(lotes.estado, 'RETIRADO'),
           gt(lotes.cantidadDisponible, 0),
           lt(lotes.fechaVencimiento, ahora),
         ),

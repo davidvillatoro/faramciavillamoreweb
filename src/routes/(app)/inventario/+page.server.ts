@@ -1,4 +1,7 @@
-import { calcularStockPorPresentacion } from '#lib/server/inventario.js'
+import {
+  calcularStockPorPresentacion,
+  listarAjustesInventario,
+} from '#lib/server/inventario.js'
 import { listarProductos } from '#lib/server/productos.js'
 import { puedeModificar } from '#lib/server/permisos.js'
 import type { PageServerLoad } from './$types'
@@ -8,9 +11,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const productoId = url.searchParams.get('productoId') ?? null
   const soloBajoStock = url.searchParams.get('soloBajoStock') === '1'
 
-  const [stock, productos] = await Promise.all([
+  const [stock, productos, ajustes] = await Promise.all([
     calcularStockPorPresentacion({ busqueda, productoId }),
     listarProductos({ porPagina: 100 }),
+    listarAjustesInventario(),
   ])
 
   const filas = stock
@@ -30,6 +34,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       id: producto.id,
       nombre: producto.nombre,
     })),
+    ajustes,
     busqueda,
     productoId,
     soloBajoStock,
