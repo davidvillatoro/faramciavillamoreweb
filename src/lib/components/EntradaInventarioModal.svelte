@@ -1,20 +1,6 @@
-<script lang="ts">
-  import Plus from 'lucide-svelte/icons/plus'
-  import Trash2 from 'lucide-svelte/icons/trash-2'
+﻿<script lang="ts">
   import FormularioModal from '#lib/components/FormularioModal.svelte'
-  import LoteForm from '#lib/components/LoteForm.svelte'
-  import type {
-    ErroresEntradaFormulario,
-  } from '#lib/validacion/inventario.js'
-
-  type FilaPresentacion = {
-    presentacionId: string
-    cantidad: string
-    stockMinimo: string
-    precioCosto: string
-    ubicacion: string
-    ordenFefo: string
-  }
+  import type { ErroresEntradaFormulario } from '#lib/validacion/inventario.js'
 
   let {
     abrir = $bindable(false),
@@ -32,38 +18,35 @@
     procesando?: boolean
   } = $props()
 
-  function filaVacia(): FilaPresentacion {
-    return {
-      presentacionId: '',
-      cantidad: '',
-      stockMinimo: '0',
-      precioCosto: '',
-      ubicacion: '',
-      ordenFefo: '0',
-    }
-  }
-
   let productoId = $state('')
-  let filas = $state<FilaPresentacion[]>([filaVacia()])
+  let presentacionId = $state('')
+  let numero = $state('')
+  let fechaVencimiento = $state('')
+  let cantidad = $state('')
+  let precioCostoUnitario = $state('')
 
   const opcionesPresentaciones = $derived(
     presentaciones.filter((presentacion) => presentacion.productoId === productoId),
   )
 
+  const fechaRecepcionHoy = new Date().toISOString().slice(0, 10)
+
   $effect(() => {
     productoId
-    filas = [filaVacia()]
+    presentacionId = ''
   })
 
-  const clasesCampo = 'campo'
+  function claseCampo(conError: boolean): string {
+    return `campo ${conError ? 'campo-con-error' : ''}`
+  }
 </script>
 
 <FormularioModal
   bind:abrir
   titulo="Nueva entrada de inventario"
-  descripcion="Registra un lote y asigna existencias a sus presentaciones."
+  descripcion="Registra el lote y la cantidad que ingresa para una presentación."
 >
-  <div class="space-y-5">
+  <div class="space-y-4">
     {#if error || Object.keys(errores.lote).length > 0 || errores.presentaciones.length > 0}
       <div
         class="space-y-1 rounded-xl border border-destructive/30 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive"
@@ -81,117 +64,133 @@
       </div>
     {/if}
 
-    <LoteForm {productos} errores={errores.lote} bind:productoId />
-
-    <section class="space-y-3">
-      <div class="flex items-center justify-between gap-3">
-        <h3 class="seccion-titulo">Presentaciones</h3>
-        <button
-          type="button"
-          disabled={productoId === '' || filas.length >= 20}
-          onclick={() => (filas = [...filas, filaVacia()])}
-          class="boton boton-secundario boton-sm"
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label class="campo-etiqueta" for="productoId">
+          Producto<span class="text-destructive" aria-hidden="true"> *</span>
+        </label>
+        <select
+          id="productoId"
+          name="productoId"
+          bind:value={productoId}
+          required
+          class={claseCampo(Boolean(errores.lote.productoId))}
+          aria-invalid={errores.lote.productoId ? true : undefined}
         >
-          <Plus size={14} strokeWidth={1.9} />
-          Agregar
-        </button>
+          <option value="">Selecciona un producto</option>
+          {#each productos as producto (producto.id)}
+            <option value={producto.id}>{producto.nombre}</option>
+          {/each}
+        </select>
+        {#if errores.lote.productoId}
+          <p class="campo-error" role="alert">{errores.lote.productoId}</p>
+        {/if}
       </div>
 
-      <input type="hidden" name="cantidadPresentaciones" value={filas.length} />
+      <div>
+        <label class="campo-etiqueta" for="presentacionId-0">
+          Presentación<span class="text-destructive" aria-hidden="true"> *</span>
+        </label>
+        <select
+          id="presentacionId-0"
+          name="presentacionId-0"
+          bind:value={presentacionId}
+          required
+          disabled={productoId === ''}
+          class={claseCampo(false)}
+        >
+          <option value="">{productoId === '' ? 'Selecciona primero un producto' : 'Selecciona una presentación'}</option>
+          {#each opcionesPresentaciones as opcion (opcion.id)}
+            <option value={opcion.id}>{opcion.etiqueta}</option>
+          {/each}
+        </select>
+      </div>
 
-      {#each filas as fila, indice (indice)}
-        <div class="space-y-3 rounded-xl border border-border bg-muted/30 p-3.5">
-          <div class="flex items-center justify-between gap-3">
-            <span class="text-xs font-semibold text-muted-foreground">
-              Presentación {indice + 1}
-            </span>
-            {#if filas.length > 1}
-              <button
-                type="button"
-                aria-label={`Quitar presentación ${indice + 1}`}
-                title="Quitar presentación"
-                onclick={() => (filas = filas.filter((_, i) => i !== indice))}
-                class="boton boton-fantasma boton-icono boton-sm hover:bg-destructive-soft hover:text-destructive"
-              >
-                <Trash2 size={14} strokeWidth={1.8} />
-              </button>
-            {/if}
-          </div>
+      <div>
+        <label class="campo-etiqueta" for="numero">
+          Número de lote<span class="text-destructive" aria-hidden="true"> *</span>
+        </label>
+        <input
+          id="numero"
+          name="numero"
+          type="text"
+          bind:value={numero}
+          required
+          class={claseCampo(Boolean(errores.lote.numero))}
+          placeholder="Ej. LOT-2026-001"
+          aria-invalid={errores.lote.numero ? true : undefined}
+        />
+        {#if errores.lote.numero}
+          <p class="campo-error" role="alert">{errores.lote.numero}</p>
+        {/if}
+      </div>
 
-          <select
-            name={`presentacionId-${indice}`}
-            bind:value={fila.presentacionId}
-            required
-            class={clasesCampo}
-            aria-label={`Presentación ${indice + 1}`}
-          >
-            <option value="">Selecciona una presentación</option>
-            {#each opcionesPresentaciones as opcion (opcion.id)}
-              <option value={opcion.id}>{opcion.etiqueta}</option>
-            {/each}
-          </select>
+      <div>
+        <label class="campo-etiqueta" for="fechaVencimiento">
+          Fecha de vencimiento<span class="text-destructive" aria-hidden="true"> *</span>
+        </label>
+        <input
+          id="fechaVencimiento"
+          name="fechaVencimiento"
+          type="date"
+          bind:value={fechaVencimiento}
+          required
+          class={claseCampo(Boolean(errores.lote.fechaVencimiento))}
+          aria-invalid={errores.lote.fechaVencimiento ? true : undefined}
+        />
+        {#if errores.lote.fechaVencimiento}
+          <p class="campo-error" role="alert">{errores.lote.fechaVencimiento}</p>
+        {/if}
+      </div>
 
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="block">
-              <span class="campo-etiqueta">Cantidad</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name={`cantidad-${indice}`}
-                bind:value={fila.cantidad}
-                required
-                class="campo tabular-nums"
-              />
-            </label>
-            <label class="block">
-              <span class="campo-etiqueta">Stock mínimo</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name={`stockMinimo-${indice}`}
-                bind:value={fila.stockMinimo}
-                class="campo tabular-nums"
-              />
-            </label>
-            <label class="block">
-              <span class="campo-etiqueta">Costo</span>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                name={`precioCosto-${indice}`}
-                bind:value={fila.precioCosto}
-                class="campo tabular-nums"
-                placeholder="Opcional"
-              />
-            </label>
-            <label class="block">
-              <span class="campo-etiqueta">Orden FEFO</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name={`ordenFefo-${indice}`}
-                bind:value={fila.ordenFefo}
-                class="campo tabular-nums"
-              />
-            </label>
-            <label class="block sm:col-span-2">
-              <span class="campo-etiqueta">Ubicación</span>
-              <input
-                type="text"
-                name={`ubicacion-${indice}`}
-                bind:value={fila.ubicacion}
-                class={clasesCampo}
-                placeholder="Ej. Estante A-3"
-              />
-            </label>
-          </div>
-        </div>
-      {/each}
-    </section>
+      <div>
+        <label class="campo-etiqueta" for="cantidad">
+          Cantidad a ingresar<span class="text-destructive" aria-hidden="true"> *</span>
+        </label>
+        <input
+          id="cantidad"
+          name="cantidad"
+          type="number"
+          min="0"
+          step="1"
+          bind:value={cantidad}
+          required
+          class="tabular-nums {claseCampo(Boolean(errores.lote.cantidad))}"
+          aria-invalid={errores.lote.cantidad ? true : undefined}
+        />
+        {#if errores.lote.cantidad}
+          <p class="campo-error" role="alert">{errores.lote.cantidad}</p>
+        {/if}
+      </div>
+
+      <div>
+        <label class="campo-etiqueta" for="precioCostoUnitario">Costo unitario</label>
+        <input
+          id="precioCostoUnitario"
+          name="precioCostoUnitario"
+          type="number"
+          min="0"
+          step="0.01"
+          bind:value={precioCostoUnitario}
+          class="tabular-nums {claseCampo(Boolean(errores.lote.precioCostoUnitario))}"
+          placeholder="Opcional"
+          aria-invalid={errores.lote.precioCostoUnitario ? true : undefined}
+        />
+        {#if errores.lote.precioCostoUnitario}
+          <p class="campo-error" role="alert">{errores.lote.precioCostoUnitario}</p>
+        {/if}
+      </div>
+    </div>
+
+    <input type="hidden" name="fechaRecepcion" value={fechaRecepcionHoy} />
+    <input type="hidden" name="cantidadDisponible" value={cantidad} />
+    <input type="hidden" name="estado" value="DISPONIBLE" />
+    <input type="hidden" name="cantidadPresentaciones" value="1" />
+    <input type="hidden" name="cantidad-0" value={cantidad} />
+    <input type="hidden" name="stockMinimo-0" value="0" />
+    <input type="hidden" name="precioCosto-0" value={precioCostoUnitario} />
+    <input type="hidden" name="ubicacion-0" value="" />
+    <input type="hidden" name="ordenFefo-0" value="0" />
   </div>
 
   {#snippet pie()}
