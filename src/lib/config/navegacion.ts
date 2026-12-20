@@ -9,6 +9,7 @@ import Receipt from 'lucide-svelte/icons/receipt';
 import Settings from 'lucide-svelte/icons/settings';
 import ShoppingCart from 'lucide-svelte/icons/shopping-cart';
 import TriangleAlert from 'lucide-svelte/icons/triangle-alert';
+import TrendingUp from 'lucide-svelte/icons/trending-up';
 import Users from 'lucide-svelte/icons/users';
 
 export type RolUsuario = NonNullable<App.Locals['usuario']>['rol'];
@@ -116,6 +117,15 @@ export const navegacion: SeccionNavegacion[] = [
     titulo: 'Reportes',
     href: '/reportes',
     icono: BarChart3,
+    roles: ['ADMIN'],
+    proximamente: false,
+    grupo: 'Administración',
+  },
+  {
+    id: 'predicciones',
+    titulo: 'Predicciones',
+    href: '/predicciones',
+    icono: TrendingUp,
     roles: ['ADMIN'],
     proximamente: false,
     grupo: 'Administración',

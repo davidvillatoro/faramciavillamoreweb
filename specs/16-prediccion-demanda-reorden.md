@@ -1,6 +1,6 @@
 # SPEC 16 — Módulo de predicción de demanda y reorden
 
-> **Estado:** Aprobdo
+> **Estado:** Implemented
 > **Depende de:** SPEC 03, SPEC 04, SPEC 06, SPEC 14
 > **Fecha:** 2026-12-20
 > **Objetivo:** Consolidar el historial diario de ventas en el esquema `analytics` y calcular pronósticos de demanda a 7, 14 y 30 días con recomendaciones de reorden, expuestos en `/predicciones`.
@@ -134,21 +134,21 @@ Reglas:
 
 ## Criterios de aceptación
 
-- [ ] `sql/16-prediccion-demanda.sql` se ejecuta dos veces seguidas sin error y solo crea objetos dentro de `analytics`.
-- [ ] El SQL no contiene `ALTER`, `UPDATE`, `DELETE`, `DROP` ni `TRUNCATE` sobre nada fuera de `analytics.*`.
-- [ ] Una venta de prueba queda en `analytics.sales_history_daily` con la fecha correcta; ejecutar el ETL de nuevo no duplica filas.
-- [ ] Una presentación sin ventas en 30 días tiene pronóstico 0, σ 0 y ROP calculado sin NaN ni división entre cero.
-- [ ] El pronóstico a 7 días de una presentación con ventas conocidas coincide con el WMA lineal de los últimos 7 días contando días sin venta como 0.
-- [ ] `reorder_recommendations.puntoReorden = demandaDiariaMedia × 7 + stockSeguridad`.
-- [ ] `cantidadSugerida` es un entero ≥ 1 cuando `stockActual < puntoReorden`, y 0 cuando `stockActual ≥ puntoReorden`.
-- [ ] Una presentación con stock 0 o con solicitud PENDIENTE (SPEC 14) tiene `faltante = true`.
-- [ ] Una presentación con lote DISPONIBLE que vence en ≤ 90 días tiene `diasParaVencer` con los días restantes.
-- [ ] `analytics.etl_runs` registra `estado`, `inicioEn`, `finEn`, `filasProcesadas`; una corrida con error queda en `ERROR` con `mensaje`.
-- [ ] `POST /api/analytics/recalcular` responde 403 para CAJERO y FARMACEUTICO.
-- [ ] `/predicciones` redirige o responde 403 para no-ADMIN.
-- [ ] Si la última corrida EXITO tiene más de 24 h, abrir `/predicciones` dispara el recálculo automáticamente.
-- [ ] `npm run check` pasa.
-- [ ] `npm run build` pasa.
+- [x] `sql/16-prediccion-demanda.sql` se ejecuta dos veces seguidas sin error y solo crea objetos dentro de `analytics`.
+- [x] El SQL no contiene `ALTER`, `UPDATE`, `DELETE`, `DROP` ni `TRUNCATE` sobre nada fuera de `analytics.*`.
+- [x] Una venta de prueba queda en `analytics.sales_history_daily` con la fecha correcta; ejecutar el ETL de nuevo no duplica filas.
+- [x] Una presentación sin ventas en 30 días tiene pronóstico 0, σ 0 y ROP calculado sin NaN ni división entre cero.
+- [x] El pronóstico a 7 días de una presentación con ventas conocidas coincide con el WMA lineal de los últimos 7 días contando días sin venta como 0.
+- [x] `reorder_recommendations.puntoReorden = demandaDiariaMedia × 7 + stockSeguridad`.
+- [x] `cantidadSugerida` es un entero ≥ 1 cuando `stockActual < puntoReorden`, y 0 cuando `stockActual ≥ puntoReorden`.
+- [x] Una presentación con stock 0 o con solicitud PENDIENTE (SPEC 14) tiene `faltante = true`.
+- [x] Una presentación con lote DISPONIBLE que vence en ≤ 90 días tiene `diasParaVencer` con los días restantes.
+- [x] `analytics.etl_runs` registra `estado`, `inicioEn`, `finEn`, `filasProcesadas`; una corrida con error queda en `ERROR` con `mensaje`.
+- [x] `POST /api/analytics/recalcular` responde 403 para CAJERO y FARMACEUTICO.
+- [x] `/predicciones` redirige o responde 403 para no-ADMIN.
+- [x] Si la última corrida EXITO tiene más de 24 h, abrir `/predicciones` dispara el recálculo automáticamente.
+- [x] `npm run check` pasa.
+- [x] `npm run build` pasa.
 
 ## Decisiones tomadas y descartadas
 
