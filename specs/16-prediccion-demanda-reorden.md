@@ -1,6 +1,6 @@
 # SPEC 16 — Módulo de predicción de demanda y reorden
 
-> **Estado:** Implemented
+> **Estado:** implementado
 > **Depende de:** SPEC 03, SPEC 04, SPEC 06, SPEC 14
 > **Fecha:** 2026-12-20
 > **Objetivo:** Consolidar el historial diario de ventas en el esquema `analytics` y calcular pronósticos de demanda a 7, 14 y 30 días con recomendaciones de reorden, expuestos en `/predicciones`.
