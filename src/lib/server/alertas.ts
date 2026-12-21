@@ -4,6 +4,7 @@ import { calcularStockPorPresentacion } from './inventario.js'
 import { baseDatos } from './db.js'
 
 export type TipoAlerta =
+  | 'stockAgotado'
   | 'stockBajo'
   | 'proximoVencer'
   | 'vencido'
@@ -27,6 +28,7 @@ export type Alerta = {
 }
 
 export type ResumenAlertas = {
+  stockAgotados: Alerta[]
   stockBajo: Alerta[]
   proximasAVencer: Alerta[]
   vencidos: Alerta[]
@@ -123,12 +125,29 @@ export async function listarAlertas(): Promise<ResumenAlertas> {
       .orderBy(asc(lotes.fechaVencimiento)),
   ])
 
+  const stockAgotados: Alerta[] = stock
+    .filter((fila) => fila.disponible <= 0)
+    .map((fila) => ({
+      id: `stockAgotado-${fila.presentacionId}`,
+      tipo: 'stockAgotado',
+      nivel: 'critico',
+      titulo: `${fila.nombreProducto} · ${fila.nombreTipoPresentacion}`,
+      detalle: `Sin existencias / mínimo ${fila.stockMinimo}`,
+      productoId: fila.productoId,
+      presentacionId: fila.presentacionId,
+      loteId: null,
+      numeroLote: null,
+      fechaVencimiento: null,
+      cantidad: fila.disponible,
+      stockMinimo: fila.stockMinimo,
+    }))
+
   const stockBajo: Alerta[] = stock
-    .filter((fila) => fila.disponible < fila.stockMinimo)
+    .filter((fila) => fila.disponible > 0 && fila.disponible <= fila.stockMinimo)
     .map((fila) => ({
       id: `stockBajo-${fila.presentacionId}`,
       tipo: 'stockBajo',
-      nivel: fila.disponible === 0 ? 'critico' : 'advertencia',
+      nivel: 'advertencia',
       titulo: `${fila.nombreProducto} · ${fila.nombreTipoPresentacion}`,
       detalle: `${fila.disponible} disponibles / mínimo ${fila.stockMinimo}`,
       productoId: fila.productoId,
@@ -153,11 +172,13 @@ export async function listarAlertas(): Promise<ResumenAlertas> {
   )
 
   return {
+    stockAgotados,
     stockBajo,
     proximasAVencer,
     vencidos,
     danadosRetirados,
     total:
+      stockAgotados.length +
       stockBajo.length +
       proximasAVencer.length +
       vencidos.length +

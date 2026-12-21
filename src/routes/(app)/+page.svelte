@@ -5,6 +5,7 @@
   import CheckCircle2 from 'lucide-svelte/icons/check-circle-2';
   import Clock from 'lucide-svelte/icons/clock';
   import Package from 'lucide-svelte/icons/package';
+  import PackageX from 'lucide-svelte/icons/package-x';
   import Plus from 'lucide-svelte/icons/plus';
   import Receipt from 'lucide-svelte/icons/receipt';
   import TriangleAlert from 'lucide-svelte/icons/triangle-alert';
@@ -49,7 +50,8 @@
 
   const etiquetasAlerta: Record<Alerta['tipo'], { texto: string; tono: 'peligro' | 'aviso' | 'neutro'; icono: typeof Clock }> = {
     vencido: { texto: 'Vencido', tono: 'peligro', icono: TriangleAlert },
-    stockBajo: { texto: 'Stock bajo', tono: 'peligro', icono: Boxes },
+    stockAgotado: { texto: 'Agotado', tono: 'peligro', icono: PackageX },
+    stockBajo: { texto: 'Stock bajo', tono: 'aviso', icono: Boxes },
     proximoVencer: { texto: 'Por vencer', tono: 'aviso', icono: Clock },
     danoRetiro: { texto: 'Dañado', tono: 'neutro', icono: Ban },
   };
@@ -92,7 +94,7 @@
   </section>
 
   <section
-    class="grid gap-4 sm:grid-cols-2 {data.esAdmin ? 'xl:grid-cols-4' : ''}"
+    class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 {data.esAdmin ? 'xl:grid-cols-5' : ''}"
     aria-label="Métricas principales"
   >
     <StatCard
@@ -121,13 +123,22 @@
     {/if}
 
     <StatCard
+      titulo="Stock agotado"
+      valor={formatoNumero.format(data.metricas.alertasAgotados)}
+      descripcion={data.metricas.alertasAgotados > 0
+        ? 'Presentaciones sin existencias'
+        : 'Ninguna presentación agotada'}
+      icono={PackageX}
+      tono={data.metricas.alertasAgotados > 0 ? 'peligro' : 'teal'}
+    />
+    <StatCard
       titulo="Stock bajo"
       valor={formatoNumero.format(data.metricas.alertasStock)}
       descripcion={data.metricas.alertasStock > 0
-        ? 'Registros activos bajo el mínimo'
-        : 'Sin registros bajo el mínimo'}
+        ? 'Sobre cero y hasta el mínimo'
+        : 'Sin presentaciones bajo el mínimo'}
       icono={TriangleAlert}
-      tono={data.metricas.alertasStock > 0 ? 'peligro' : 'teal'}
+      tono={data.metricas.alertasStock > 0 ? 'aviso' : 'teal'}
     />
   </section>
 
@@ -198,7 +209,7 @@
             {#if data.totalVencidos > 0}
               {data.totalVencidos} {data.totalVencidos === 1 ? 'lote vencido' : 'lotes vencidos'} y alertas de stock.
             {:else}
-              Vencimientos y stock bajo del inventario.
+              Vencimientos, stock bajo y stock agotado del inventario.
             {/if}
           </p>
         </div>

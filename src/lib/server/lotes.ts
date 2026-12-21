@@ -8,13 +8,20 @@ import {
   gt,
   gte,
   ilike,
+  inArray,
   lt,
   lte,
   or,
   type InferSelectModel,
   type SQL,
 } from 'drizzle-orm'
-import { lotes, productos } from '../../schema.js'
+import {
+  inventarios,
+  lotes,
+  presentacionesProducto,
+  productos,
+  tiposPresentacion,
+} from '../../schema.js'
 import { baseDatos } from './db.js'
 
 export type Lote = InferSelectModel<typeof lotes>
@@ -41,6 +48,7 @@ export type DatosEdicionLote = {
 export type LoteConProducto = Lote & {
   nombreProducto: string
   codigoProducto: string | null
+  presentaciones: string[]
 }
 
 export type OpcionesListadoLotes = {
@@ -138,6 +146,42 @@ function escaparPatronBusqueda(termino: string): string {
   return `%${termino.replace(/[\\%_]/g, (caracter) => `\\${caracter}`)}%`
 }
 
+async function abreviaturasPresentacionesPorLote(
+  loteIds: string[],
+): Promise<Map<string, string[]>> {
+  const mapa = new Map<string, string[]>()
+
+  if (loteIds.length === 0) {
+    return mapa
+  }
+
+  const filas = await baseDatos
+    .select({
+      loteId: inventarios.loteId,
+      abreviatura: tiposPresentacion.abreviatura,
+    })
+    .from(inventarios)
+    .innerJoin(
+      presentacionesProducto,
+      eq(presentacionesProducto.id, inventarios.presentacionId),
+    )
+    .innerJoin(
+      tiposPresentacion,
+      eq(tiposPresentacion.id, presentacionesProducto.tipoPresentacionId),
+    )
+    .where(inArray(inventarios.loteId, loteIds))
+
+  for (const fila of filas) {
+    const abreviaturas = mapa.get(fila.loteId) ?? []
+    if (!abreviaturas.includes(fila.abreviatura)) {
+      abreviaturas.push(fila.abreviatura)
+    }
+    mapa.set(fila.loteId, abreviaturas)
+  }
+
+  return mapa
+}
+
 export async function listarLotes(
   opciones: OpcionesListadoLotes = {},
 ): Promise<ResultadoListadoLotes> {
@@ -224,10 +268,14 @@ export async function listarLotes(
   ])
 
   const total = totalResultado[0]?.total ?? 0
+  const presentacionesPorLote = await abreviaturasPresentacionesPorLote(
+    filas.map((fila) => fila.lote.id),
+  )
   const filasConProducto: LoteConProducto[] = filas.map((fila) => ({
     ...fila.lote,
     nombreProducto: fila.nombreProducto,
     codigoProducto: fila.codigoProducto,
+    presentaciones: presentacionesPorLote.get(fila.lote.id) ?? [],
   }))
 
   return {

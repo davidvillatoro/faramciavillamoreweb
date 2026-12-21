@@ -1,5 +1,5 @@
 import { and, count, desc, eq, gte, lt, sql } from 'drizzle-orm';
-import { inventarios, productos, usuarios, ventas } from '../../schema.js';
+import { productos, usuarios, ventas } from '../../schema.js';
 import type { UsuarioSesion } from './auth.js';
 import { listarAlertas, type Alerta } from './alertas.js';
 import { baseDatos } from './db.js';
@@ -9,12 +9,14 @@ export type MetricasDashboardAdmin = {
   ventasMes: number;
   ventasHoy: number;
   alertasStock: number;
+  alertasAgotados: number;
   productosPorVencer: number;
 };
 
 export type MetricasDashboardInventario = {
   productosTotales: number;
   alertasStock: number;
+  alertasAgotados: number;
 };
 
 export type ActividadReciente = {
@@ -48,18 +50,6 @@ function consultarProductosTotales() {
   return baseDatos.select({ total: count() }).from(productos);
 }
 
-function consultarAlertasStock() {
-  return baseDatos
-    .select({ total: count() })
-    .from(inventarios)
-    .where(
-      and(
-        eq(inventarios.activo, true),
-        sql`${inventarios.cantidad} <= ${inventarios.stockMinimo}`,
-      ),
-    );
-}
-
 function consultarVentasEnRango(desde: Date, hasta: Date) {
   return baseDatos
     .select({
@@ -78,13 +68,15 @@ function consultarVentasEnRango(desde: Date, hasta: Date) {
 function resumirAlertas(alertas: Awaited<ReturnType<typeof listarAlertas>>): AlertasDashboard {
   const prioridad: Record<Alerta['tipo'], number> = {
     vencido: 0,
-    stockBajo: 1,
-    proximoVencer: 2,
-    danoRetiro: 3,
+    stockAgotado: 1,
+    stockBajo: 2,
+    proximoVencer: 3,
+    danoRetiro: 4,
   };
 
   const alertasRecientes = [
     ...alertas.vencidos,
+    ...alertas.stockAgotados,
     ...alertas.stockBajo,
     ...alertas.proximasAVencer,
     ...alertas.danadosRetirados,
@@ -100,9 +92,8 @@ function resumirAlertas(alertas: Awaited<ReturnType<typeof listarAlertas>>): Ale
 
 export async function obtenerDashboard(usuario: UsuarioSesion): Promise<Dashboard> {
   if (usuario.rol !== 'ADMIN') {
-    const [productosTotalesResultado, alertasStockResultado, alertas] = await Promise.all([
+    const [productosTotalesResultado, alertas] = await Promise.all([
       consultarProductosTotales(),
-      consultarAlertasStock(),
       listarAlertas(),
     ]);
 
@@ -110,7 +101,8 @@ export async function obtenerDashboard(usuario: UsuarioSesion): Promise<Dashboar
       esAdmin: false,
       metricas: {
         productosTotales: productosTotalesResultado[0]?.total ?? 0,
-        alertasStock: alertasStockResultado[0]?.total ?? 0,
+        alertasStock: alertas.stockBajo.length,
+        alertasAgotados: alertas.stockAgotados.length,
       },
       ...resumirAlertas(alertas),
     };
@@ -126,14 +118,12 @@ export async function obtenerDashboard(usuario: UsuarioSesion): Promise<Dashboar
     productosTotalesResultado,
     ventasMesResultado,
     ventasHoyResultado,
-    alertasStockResultado,
     ventasRecientes,
     alertas,
   ] = await Promise.all([
     consultarProductosTotales(),
     consultarVentasEnRango(inicioMes, inicioMesSiguiente),
     consultarVentasEnRango(inicioDia, inicioDiaSiguiente),
-    consultarAlertasStock(),
     baseDatos
       .select({
         id: ventas.id,
@@ -156,7 +146,8 @@ export async function obtenerDashboard(usuario: UsuarioSesion): Promise<Dashboar
       productosTotales: productosTotalesResultado[0]?.total ?? 0,
       ventasMes: ventasMesResultado[0]?.total ?? 0,
       ventasHoy: ventasHoyResultado[0]?.total ?? 0,
-      alertasStock: alertasStockResultado[0]?.total ?? 0,
+      alertasStock: alertas.stockBajo.length,
+      alertasAgotados: alertas.stockAgotados.length,
       productosPorVencer: alertas.proximasAVencer.length,
     },
     actividadReciente: ventasRecientes.map((venta) => ({

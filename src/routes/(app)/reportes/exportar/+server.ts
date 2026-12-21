@@ -155,7 +155,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 			{ name: 'Lotes', headers: ['Producto', 'Presentación', 'Lote', 'Fecha vencimiento', 'Estado', 'Disponible lote', 'Cantidad inventario', 'Costo unitario', 'Valor costo', 'Días para vencer'], rows: porLote.map((f) => [f.producto, f.presentacion, f.numeroLote, texto(f.fechaVencimiento), f.estado, f.cantidadDisponibleLote, f.cantidadInventario, f.precioCostoUnitario ?? '', f.valorCosto ?? '', f.diasParaVencer]) },
 			{ name: 'BajoCero', headers: ['Tipo', 'Producto', 'Presentación', 'Disponible', 'Stock mínimo'], rows: [
 				...bajos.map((f) => ['Stock bajo', f.producto, f.presentacion, f.disponible, f.stockMinimo]),
-				...ceros.map((f) => ['Stock cero', f.producto, f.presentacion, f.disponible, f.stockMinimo]),
+				...ceros.map((f) => ['Stock agotado', f.producto, f.presentacion, f.disponible, f.stockMinimo]),
 				...sinInv.map((f) => ['Sin inventario', f.producto, f.presentacion, f.disponible, f.stockMinimo]),
 			] },
 			{ name: 'Vencimientos', headers: ['Tipo', 'Producto', 'Lote', 'Fecha vencimiento', 'Días para vencer', 'Disponible'], rows: [

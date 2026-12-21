@@ -2,6 +2,7 @@
   import Ban from 'lucide-svelte/icons/ban';
   import Boxes from 'lucide-svelte/icons/boxes';
   import Clock from 'lucide-svelte/icons/clock';
+  import PackageX from 'lucide-svelte/icons/package-x';
   import TriangleAlert from 'lucide-svelte/icons/triangle-alert';
   import type { Alerta } from '#lib/server/alertas.js';
   import EtiquetaEstado from './EtiquetaEstado.svelte';
@@ -14,30 +15,19 @@
     year: 'numeric',
   });
 
-  const etiquetas: Record<Alerta['tipo'], string> = {
-    stockBajo: 'Stock bajo',
-    proximoVencer: 'Próximo a vencer',
-    vencido: 'Vencido',
-    danoRetiro: 'Dañado / Retirado',
+  type TonoAlerta = 'peligro' | 'aviso' | 'neutro';
+
+  const metas: Record<Alerta['tipo'], { etiqueta: string; icono: typeof Boxes; tono: TonoAlerta }> = {
+    stockAgotado: { etiqueta: 'Stock agotado', icono: PackageX, tono: 'peligro' },
+    stockBajo: { etiqueta: 'Stock bajo', icono: Boxes, tono: 'aviso' },
+    proximoVencer: { etiqueta: 'Próximo a vencer', icono: Clock, tono: 'aviso' },
+    vencido: { etiqueta: 'Vencido', icono: TriangleAlert, tono: 'peligro' },
+    danoRetiro: { etiqueta: 'Dañado / Retirado', icono: Ban, tono: 'neutro' },
   };
 
-  let Icono = $derived(
-    alerta.tipo === 'stockBajo'
-      ? Boxes
-      : alerta.tipo === 'proximoVencer'
-        ? Clock
-        : alerta.tipo === 'vencido'
-          ? TriangleAlert
-          : Ban,
-  );
-
-  let tono = $derived(
-    alerta.tipo === 'vencido' || alerta.tipo === 'stockBajo'
-      ? ('peligro' as const)
-      : alerta.tipo === 'proximoVencer'
-        ? ('aviso' as const)
-        : ('neutro' as const),
-  );
+  let datos = $derived(metas[alerta.tipo]);
+  let Icono = $derived(datos.icono);
+  let tono = $derived(datos.tono);
 
   const estilosIcono = {
     peligro: 'bg-destructive-soft text-destructive',
@@ -53,7 +43,7 @@
     </span>
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-2">
-        <EtiquetaEstado {tono}>{etiquetas[alerta.tipo]}</EtiquetaEstado>
+        <EtiquetaEstado {tono}>{datos.etiqueta}</EtiquetaEstado>
         {#if alerta.nivel === 'critico'}
           <EtiquetaEstado tono="peligro">Crítico</EtiquetaEstado>
         {/if}

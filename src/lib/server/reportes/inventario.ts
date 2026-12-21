@@ -220,7 +220,8 @@ export async function stockPorLote(filtros: FiltrosReporte): Promise<FilaStockLo
 
 export async function stockBajo(filtros: FiltrosReporte): Promise<FilaStockPresentacion[]> {
 	const filas = await stockPorPresentacion(filtros)
-	return filas.filter((fila) => !fila.esServicio && fila.disponible <= fila.stockMinimo)
+	// Bajo: por encima de cero y hasta el mínimo. Los de cero van en stockCero.
+	return filas.filter((fila) => !fila.esServicio && fila.disponible > 0 && fila.disponible <= fila.stockMinimo)
 }
 
 export async function stockCero(filtros: FiltrosReporte): Promise<FilaStockPresentacion[]> {

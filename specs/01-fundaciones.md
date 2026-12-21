@@ -54,7 +54,7 @@ Convenciones:
 - La cookie es `httpOnly`, `sameSite: 'lax'`, `secure` en producción y `path: '/'`.
 - El tema se guarda en `localStorage` con la clave `villamore-tema` y valores `'light'` / `'dark'`.
 - `locals.usuario` expone `{ id, nombre, email, rol }` o `null`.
-- El logo se copia a `static/logo/villamore.jpeg` y se sirve desde `/logo/villamore.jpeg`.
+- El logo se sirve desde `static/logo/villamore.svg` → `/logo/villamore.svg` (SVG generado en código; `villamore.jpeg` queda como respaldo).
 - Paleta derivada del logo (`#1B2A4A` navy, `#FF6B6B` coral, `#14B8A6` teal) en variables CSS.
 
 ## Archivos afectados
@@ -69,7 +69,7 @@ Convenciones:
 - `src/lib/server/db.ts`, `src/lib/server/auth.ts`, `src/lib/server/dashboard.ts`.
 - `src/lib/config/navegacion.ts`.
 - `src/lib/components/AppSidebar.svelte`, `AppTopbar.svelte`, `ThemeToggle.svelte`, `StatCard.svelte`, `NavItem.svelte`, `Logo.svelte`.
-- `static/logo/villamore.jpeg`.
+- `static/logo/villamore.svg` (respaldo: `static/logo/villamore.jpeg`).
 
 ## Plan de implementación
 
@@ -80,7 +80,7 @@ Convenciones:
 5. Crear `src/hooks.server.ts` que lee la cookie, valida la sesión y redirige a `/login` si no hay usuario. Verificación: `GET /` sin cookie redirige a `/login`.
 6. Implementar `src/routes/login/+page.svelte` y `+page.server.ts` con acción de login, mensajes de error y bloqueo de 5 intentos por 15 minutos en memoria. Verificación: credenciales válidas crean sesión; incorrectas muestran error.
 7. Implementar la acción de logout en `(app)` que borra cookie y registro de sesión. Verificación: tras logout, `/` vuelve a redirigir a `/login`.
-8. Copiar el logo desde la carpeta `logo` a `static/logo/villamore.jpeg` y construir el shell `(app)/+layout.svelte` con sidebar, topbar, tarjeta de usuario y navegación filtrada por rol. Verificación: login entra al dashboard con el logo visible.
+8. Copiar el logo desde la carpeta `logo` a `static/logo/villamore.svg` y construir el shell `(app)/+layout.svelte` con sidebar, topbar, tarjeta de usuario y navegación filtrada por rol. Verificación: login entra al dashboard con el logo visible.
 9. Implementar tema oscuro por defecto, toggle persistido y script previo al render en `app.html` / `+layout.svelte`. Verificación: recargar mantiene el tema elegido sin parpadeo.
 10. Implementar el dashboard (`(app)/+page.svelte` y `+page.server.ts`) con métricas, actividad reciente, accesos directos y transiciones. Verificación: los números coinciden con la base real.
 11. Marcar las secciones futuras como deshabilitadas con "Próximamente" y mostrar acceso restringido para roles sin permiso. Verificación: un `CAJERO` no ve usuarios ni configuración.

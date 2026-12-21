@@ -203,6 +203,7 @@
       {#snippet encabezado()}
         <th>Lote</th>
         <th>Producto</th>
+        <th>PRE</th>
         <th>Recepción</th>
         <th>Vencimiento</th>
         <th>Cantidad</th>
@@ -222,6 +223,11 @@
           </a>
         </td>
         <td class="text-muted-foreground">{formatearTextoVisible(lote.nombreProducto)}</td>
+        <td class="text-muted-foreground">
+          {lote.presentaciones.length > 0
+            ? lote.presentaciones.map(formatearTextoVisible).join(', ')
+            : '—'}
+        </td>
         <td class="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           {formatearFecha(lote.fechaRecepcion)}
         </td>

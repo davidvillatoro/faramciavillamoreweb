@@ -28,7 +28,7 @@
 - Anulación desde detalle, con confirmación, motivo opcional en `notas` (si `notas` está libre) o motivo solo en confirmación UI si no se persiste; **decisión concreta:** no agregar columna `motivoAnulacion`; la anulación no altera `subtotal`, `total`, `pagos`.
 - Anulación reutiliza `anularVenta(ventaId)` de SPEC 05; reposición FEFO/inventario ocurre en la misma transacción.
 - Ventas `ANULADA` se muestran con estilo claro, recibo con marca de agua "ANULADA", no se re-anulan.
-- Datos emisor del recibo: nombre `Farmacia VillaMore`, nombre comercial `VillaMore`, dirección, NIT, logo `/logo/villamore.jpeg`, si `configuracion_fel` tiene datos `activo`, usar `nitEmpresa`, `nombreEmpresa`, `nombreComercial`, `direccion`, `municipio`, `departamento`, `serieFactura`; si no, usar datos locales concretos de la app sin inventar certificación FEL.
+- Datos emisor del recibo: nombre `Farmacia VillaMore`, nombre comercial `VillaMore`, dirección, NIT, logo `/logo/villamore.svg`, si `configuracion_fel` tiene datos `activo`, usar `nitEmpresa`, `nombreEmpresa`, `nombreComercial`, `direccion`, `municipio`, `departamento`, `serieFactura`; si no, usar datos locales concretos de la app sin inventar certificación FEL.
 - Correlativo de recibo: `ventas.numero`.
 - Recibo incluye `serieFactura` solo si `configuracion_fel.serieFactura` existe; no marca FEL certificado si `felUuid` está vacío.
 - Permisos: `CAJERO`, `FARMACEUTICO`, `ADMIN` pueden ver ventas propias; `ADMIN` puede ver todas; `FARMACEUTICO` puede ver todas. **Decisión concreta:** `CAJERO` puede ver historial completo pero no anular; `ADMIN` y `FARMACEUTICO` pueden anular. (Simplifica SPEC 05 sin conflicto.)
@@ -58,7 +58,7 @@ type Recibo = {
     nombreComercial?: string;
     nit?: string;
     direccion?: string;
-    logoUrl: string; // /logo/villamore.jpeg
+    logoUrl: string; // /logo/villamore.svg
   };
   venta: {
     id: string;

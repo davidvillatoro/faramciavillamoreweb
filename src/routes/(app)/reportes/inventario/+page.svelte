@@ -31,7 +31,7 @@
         <span class="font-medium text-foreground">Inventario</span>
       </nav>
       <h1 class="titulo-pagina mt-2">Reporte de inventario</h1>
-      <p class="subtitulo-pagina mt-2">Existencias, stock bajo/cero, lotes, vencimientos, FEFO y valor de inventario.</p>
+      <p class="subtitulo-pagina mt-2">Existencias, stock bajo y agotado, lotes, vencimientos, FEFO y valor de inventario.</p>
     </div>
     {#if data.puedeExportar}
       <div class="flex flex-wrap gap-2">
@@ -60,8 +60,8 @@
 
   <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <StatCard titulo="Presentaciones" valor={String(data.porPresentacion.filter((p) => !p.esServicio).length)} descripcion="Presentaciones no servicio" icono={Boxes} />
-    <StatCard titulo="Stock bajo" valor={String(data.bajos.length)} descripcion="Disponible ≤ stock mínimo" icono={TriangleAlert} tono="aviso" />
-    <StatCard titulo="Stock cero" valor={String(data.ceros.length)} descripcion="Sin existencias disponibles" icono={PackageX} tono="peligro" />
+    <StatCard titulo="Stock bajo" valor={String(data.bajos.length)} descripcion="0 < disponible ≤ mínimo" icono={TriangleAlert} tono="aviso" />
+    <StatCard titulo="Stock agotado" valor={String(data.ceros.length)} descripcion="Sin existencias disponibles" icono={PackageX} tono="peligro" />
     {#if data.puedeVerCostos && data.valor}
       <StatCard titulo="Valor en costo" valor={moneda(data.valor.valorCosto)} descripcion="Solo items con costo" icono={BadgeDollarSign} />
     {:else}

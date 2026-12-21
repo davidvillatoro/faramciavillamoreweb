@@ -6,7 +6,6 @@ import FileText from 'lucide-svelte/icons/file-text';
 import LayoutDashboard from 'lucide-svelte/icons/layout-dashboard';
 import Package from 'lucide-svelte/icons/package';
 import Receipt from 'lucide-svelte/icons/receipt';
-import Settings from 'lucide-svelte/icons/settings';
 import ShoppingCart from 'lucide-svelte/icons/shopping-cart';
 import TriangleAlert from 'lucide-svelte/icons/triangle-alert';
 import TrendingUp from 'lucide-svelte/icons/trending-up';
@@ -137,24 +136,6 @@ export const navegacion: SeccionNavegacion[] = [
     icono: Users,
     roles: ['ADMIN'],
     proximamente: false,
-    grupo: 'Administración',
-  },
-  {
-    id: 'configuracion',
-    titulo: 'Configuración',
-    href: '/configuracion',
-    icono: Settings,
-    roles: ['ADMIN'],
-    proximamente: true,
-    grupo: 'Administración',
-  },
-  {
-    id: 'fel',
-    titulo: 'FEL',
-    href: '/fel',
-    icono: FileText,
-    roles: ['ADMIN'],
-    proximamente: true,
     grupo: 'Administración',
   },
 ];

@@ -4,6 +4,7 @@
   import Boxes from 'lucide-svelte/icons/boxes';
   import CheckCircle2 from 'lucide-svelte/icons/check-circle-2';
   import Clock from 'lucide-svelte/icons/clock';
+  import PackageX from 'lucide-svelte/icons/package-x';
   import RefreshCw from 'lucide-svelte/icons/refresh-cw';
   import TriangleAlert from 'lucide-svelte/icons/triangle-alert';
   import AlertaCard from '#lib/components/AlertaCard.svelte';
@@ -36,6 +37,7 @@
 
   const pestanas: Array<{ valor: TipoAlerta | null; etiqueta: string }> = [
     { valor: null, etiqueta: 'Todas' },
+    { valor: 'stockAgotado', etiqueta: 'Stock agotado' },
     { valor: 'stockBajo', etiqueta: 'Stock bajo' },
     { valor: 'proximoVencer', etiqueta: 'Próximos a vencer' },
     { valor: 'vencido', etiqueta: 'Vencidos' },
@@ -43,6 +45,7 @@
   ];
 
   const secciones = $derived([
+    { tipo: 'stockAgotado' as TipoAlerta, titulo: 'Stock agotado', alertas: data.stockAgotados },
     { tipo: 'stockBajo' as TipoAlerta, titulo: 'Stock bajo', alertas: data.stockBajo },
     {
       tipo: 'proximoVencer' as TipoAlerta,
@@ -67,7 +70,7 @@
     <div>
       <h2 class="titulo-pagina">Vencimientos y stock</h2>
       <p class="subtitulo-pagina mt-2">
-        Productos bajo el mínimo, vencimientos próximos y lotes con estado crítico.
+        Productos agotados, por debajo del mínimo, vencimientos próximos y lotes con estado crítico.
       </p>
     </div>
     {#if data.puedeModificar}
@@ -90,13 +93,20 @@
     {/if}
   </section>
 
-  <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Resumen de alertas">
+  <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" aria-label="Resumen de alertas">
+    <StatCard
+      titulo="Stock agotado"
+      valor={String(data.stockAgotados.length)}
+      descripcion="Presentaciones sin existencias"
+      icono={PackageX}
+      tono={data.stockAgotados.length > 0 ? 'peligro' : 'teal'}
+    />
     <StatCard
       titulo="Stock bajo"
       valor={String(data.stockBajo.length)}
-      descripcion="Presentaciones bajo el mínimo"
+      descripcion="Sobre cero y hasta el mínimo"
       icono={Boxes}
-      tono={data.stockBajo.length > 0 ? 'peligro' : 'teal'}
+      tono={data.stockBajo.length > 0 ? 'aviso' : 'teal'}
     />
     <StatCard
       titulo="Por vencer"

@@ -30,9 +30,9 @@
 
     <div class="relative flex items-center gap-3">
       <img
-        src="/logo/villamore.jpeg"
+        src="/logo/villamore.svg"
         alt="Logo VillaMore"
-        class="h-11 w-11 rounded-xl object-cover ring-1 ring-white/15"
+        class="h-11 w-11 rounded-xl object-contain ring-1 ring-white/15"
         width="44"
         height="44"
       />
@@ -73,9 +73,9 @@
   <div class="flex flex-col justify-center p-7 sm:p-10">
     <div class="mb-8 flex items-center gap-3 lg:hidden">
       <img
-        src="/logo/villamore.jpeg"
+        src="/logo/villamore.svg"
         alt="Logo VillaMore"
-        class="h-10 w-10 rounded-xl object-cover ring-1 ring-border"
+        class="h-10 w-10 rounded-xl object-contain ring-1 ring-border"
         width="40"
         height="40"
       />

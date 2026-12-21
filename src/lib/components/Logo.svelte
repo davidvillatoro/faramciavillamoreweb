@@ -7,9 +7,9 @@
 
 <span class="inline-flex items-center gap-3">
   <img
-    src="/logo/villamore.jpeg"
+    src="/logo/villamore.svg"
     alt="Logo VillaMore"
-    class="h-10 w-10 rounded-xl object-cover shadow-sm ring-1 {sobreOscuro
+    class="h-10 w-10 rounded-xl object-contain shadow-sm ring-1 {sobreOscuro
       ? 'ring-white/15'
       : 'ring-border'}"
     width="40"

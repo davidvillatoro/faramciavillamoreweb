@@ -10,7 +10,7 @@ import {
 } from '#lib/server/permisos.js'
 import type { Actions, PageServerLoad } from './$types'
 
-const TIPOS: TipoAlerta[] = ['stockBajo', 'proximoVencer', 'vencido', 'danoRetiro']
+const TIPOS: TipoAlerta[] = ['stockAgotado', 'stockBajo', 'proximoVencer', 'vencido', 'danoRetiro']
 const MENSAJE_ERROR_GENERICO = 'Ocurrió un error inesperado. Intenta de nuevo.'
 
 function mensajeDeError(error: unknown): string {

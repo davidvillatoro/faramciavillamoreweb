@@ -3,6 +3,7 @@
   import Boxes from 'lucide-svelte/icons/boxes'
   import ClipboardList from 'lucide-svelte/icons/clipboard-list'
   import PackageCheck from 'lucide-svelte/icons/package-check'
+  import PackageX from 'lucide-svelte/icons/package-x'
   import TriangleAlert from 'lucide-svelte/icons/triangle-alert'
   import BuscadorEnVivo from '#lib/components/BuscadorEnVivo.svelte'
   import DataTable from '#lib/components/DataTable.svelte'
@@ -61,10 +62,10 @@
     </div>
   </section>
 
-  <section class="grid gap-4 md:grid-cols-3" aria-label="Resumen de inventario">
+  <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Resumen de inventario">
     <StatCard
       titulo="Presentaciones"
-      valor={formatoNumero.format(data.filas.length)}
+      valor={formatoNumero.format(data.totalPresentaciones)}
       descripcion="Presentaciones con existencias calculadas"
       icono={Boxes}
     />
@@ -75,11 +76,18 @@
       icono={PackageCheck}
     />
     <StatCard
-      titulo="Bajo mínimo"
+      titulo="Stock agotado"
+      valor={formatoNumero.format(data.presentacionesAgotadas)}
+      descripcion="Sin existencias disponibles"
+      icono={PackageX}
+      tono={data.presentacionesAgotadas > 0 ? 'peligro' : 'neutro'}
+    />
+    <StatCard
+      titulo="Stock bajo"
       valor={formatoNumero.format(data.presentacionesBajoStock)}
-      descripcion="Presentaciones por debajo de su stock mínimo"
+      descripcion="Sobre cero y hasta el stock mínimo"
       icono={TriangleAlert}
-      tono={data.presentacionesBajoStock > 0 ? 'peligro' : 'neutro'}
+      tono={data.presentacionesBajoStock > 0 ? 'aviso' : 'neutro'}
     />
   </section>
 
@@ -117,6 +125,17 @@
             class="size-4 rounded border-input accent-primary"
           />
           Solo bajo mínimo
+        </label>
+        <label class="flex items-center gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            name="soloAgotados"
+            value="1"
+            checked={data.soloAgotados}
+            onchange={enviarAlCambiar}
+            class="size-4 rounded border-input accent-primary"
+          />
+          Solo agotados
         </label>
       {/snippet}
 

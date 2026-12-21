@@ -67,7 +67,7 @@ export type Recibo = {
 const EMISOR_LOCAL = {
 	nombre: 'Farmacia VillaMore',
 	nombreComercial: 'VillaMore',
-	logoUrl: '/logo/villamore.jpeg',
+	logoUrl: '/logo/villamore.svg',
 } as const
 
 function textoOpcional(valor: string | null | undefined): string | undefined {
